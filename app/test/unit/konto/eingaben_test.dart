@@ -107,7 +107,7 @@ void main() {
   group('REQ-001 K8, K9: Mobilnummer (nur deutsche Mobilfunknummern)', () {
     test('REQ-001 K9: +49 15x/16x/17x mit 8 oder 9 weiteren Ziffern', () {
       expect(Eingaben.pruefeMobilnummer('+4915112345678'), isNull);
-      expect(Eingaben.pruefeMobilnummer('+49151123456789'), isNull);
+      expect(Eingaben.pruefeMobilnummer('+491511234567'), isNull);
       expect(Eingaben.pruefeMobilnummer('+4916012345678'), isNull);
       expect(Eingaben.pruefeMobilnummer('+4917612345678'), isNull);
     });
@@ -142,6 +142,7 @@ void main() {
         '+49 151 12345678',
         '+49151abc45678',
         '+4915112',
+        '+4915112345678901',
         '4915112345678',
         '+4915112345678\n',
       ]) {

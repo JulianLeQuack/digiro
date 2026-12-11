@@ -61,13 +61,14 @@ class SperrlinkAcceptanceTest :
                 val k = legeKontoAn()
                 env.uhr.vor(61.seconds)
                 val bekannt = sperrLinkAnfordern(k.email)
+                warteAuf<Nachricht.SperrLink>() // Versand im Hintergrund abwarten, erst dann zählen
                 env.uhr.vor(61.seconds)
                 val vorher = env.versand.nachrichten.size
                 val unbekannt = sperrLinkAnfordern("niemand@example.org")
                 unbekannt.status shouldBe bekannt.status
                 unbekannt.text shouldBe bekannt.text
                 delay(400)
-                env.versand.nachrichten.size shouldBe vorher + 1 // nur der Link für die bekannte Adresse
+                env.versand.nachrichten.size shouldBe vorher // für die unbekannte Adresse wird nichts versendet
             }
         }
 

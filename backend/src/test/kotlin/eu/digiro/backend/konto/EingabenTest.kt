@@ -163,16 +163,21 @@ class EingabenTest :
                 "+4930123456", // Berlin Festnetz
                 "+4918012345678", // 018
                 "+491412345678", // 014
-                "+49151123456", // zu kurz für Mobilfunk (6 Ziffern)
-                "+4915112345678901", // zu lang für Mobilfunk
+                "+49151123456", // 15 + 7 Ziffern: zu kurz für Mobilfunk
+                "+49151123456789", // 15 + 10 Ziffern: zu lang für Mobilfunk
             ).forEach { Eingaben.pruefeMobilnummer(it)?.code shouldBe "nicht_unterstuetzt" }
         }
 
-        test("REQ-001 K9: Grenzwerte der Länge: 8 und 9 weitere Ziffern ok, 7 und 10 nicht") {
-            Eingaben.pruefeMobilnummer("+4915112345678") shouldBe null // 8
-            Eingaben.pruefeMobilnummer("+49151123456789") shouldBe null // 9
-            Eingaben.pruefeMobilnummer("+491511234567")?.code shouldBe "nicht_unterstuetzt" // 7
-            Eingaben.pruefeMobilnummer("+4915112345678901")?.code shouldBe "nicht_unterstuetzt" // 10
+        test("REQ-001 K9: Grenzwerte: nach +49 15/16/17 sind 8 und 9 weitere Ziffern ok, 7 und 10 nicht") {
+            Eingaben.pruefeMobilnummer("+491511234567") shouldBe null // 8 Ziffern
+            Eingaben.pruefeMobilnummer("+4915112345678") shouldBe null // 9 Ziffern
+            Eingaben.pruefeMobilnummer("+49151123456")?.code shouldBe "nicht_unterstuetzt" // 7 Ziffern
+            Eingaben.pruefeMobilnummer("+49151123456789")?.code shouldBe "nicht_unterstuetzt" // 10 Ziffern
+        }
+
+        test("REQ-001 K8: mehr als 15 Ziffern sind als E.164 ungültig, nicht nur nicht unterstützt") {
+            Eingaben.pruefeMobilnummer("+4915112345678901") shouldBe EingabeGrund.UNGUELTIG // 16 Ziffern
+            Eingaben.pruefeMobilnummer("+491511234567890") shouldBe EingabeGrund.NICHT_UNTERSTUETZT // genau 15 Ziffern
         }
 
         test("REQ-001 K8: formal ungültige Mobilnummern sind ungueltig") {

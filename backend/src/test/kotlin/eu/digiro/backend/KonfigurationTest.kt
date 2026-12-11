@@ -7,61 +7,139 @@ import io.kotest.matchers.string.shouldContain
 import io.kotest.matchers.string.shouldMatch
 import io.kotest.matchers.string.shouldNotContain
 import java.io.File
-import java.lang.reflect.InvocationTargetException
+import java.util.Base64
+import kotlin.time.Duration.Companion.milliseconds
+import kotlin.time.Duration.Companion.seconds
 
-/**
- * `Konfiguration.ausUmgebung()` liest `System.getenv()`. Tests brauchen eine Variante mit Eingabe:
- * IMPLEMENTER: `fun ausUmgebung(env: Map<String, String> = System.getenv()): Abhaengigkeiten`.
- * Bis dahin scheitern die Tests mit dem Parameter an der fehlenden Signatur.
- */
-private fun ausUmgebung(env: Map<String, String>): Abhaengigkeiten {
-    val methode =
-        Konfiguration::class.java.methods.firstOrNull {
-            it.name == "ausUmgebung" &&
-                it.parameterTypes.contentEquals(arrayOf(Map::class.java))
-        }
-            ?: throw AssertionError("Signatur Konfiguration.ausUmgebung(env: Map<String, String>) fehlt (siehe KonfigurationTest)")
-    try {
-        return methode.invoke(Konfiguration, env) as Abhaengigkeiten
-    } catch (e: InvocationTargetException) {
-        throw e.targetException
-    }
-}
+private val GEHEIMNISSE =
+    mapOf(
+        "DIGIRO_DATENBANK_PASSWORT" to "geheimes-db-passwort-0815",
+        "DIGIRO_HMAC_SCHLUESSEL" to Base64.getEncoder().encodeToString(ByteArray(32) { (it + 1).toByte() }),
+        "DIGIRO_SMTP_PASSWORT" to "geheimes-smtp-passwort-0815",
+        "DIGIRO_SMS_API_SCHLUESSEL" to "geheimer-sms-schluessel-0815",
+    )
+
+private val PFLICHT: Map<String, String> =
+    mapOf(
+        "DIGIRO_DATENBANK_URL" to "jdbc:postgresql://db.example:5432/digiro",
+        "DIGIRO_DATENBANK_BENUTZER" to "digiro",
+        "DIGIRO_OEFFENTLICHE_URL" to "digiro.example",
+        "DIGIRO_SMTP_HOST" to "smtp.example",
+        "DIGIRO_SMTP_BENUTZER" to "mailer",
+        "DIGIRO_MAIL_ABSENDER" to "noreply@digiro.example",
+        "DIGIRO_SMS_API_URL" to "https://sms.example/api/send",
+        "DIGIRO_NUTZUNGSBEDINGUNGEN_VERSION" to "NB-7",
+        "DIGIRO_NUTZUNGSBEDINGUNGEN_URL" to "https://digiro.example/nutzungsbedingungen",
+        "DIGIRO_DATENSCHUTZ_VERSION" to "DS-3",
+        "DIGIRO_DATENSCHUTZ_URL" to "https://digiro.example/datenschutz",
+    ) + GEHEIMNISSE
+
+private fun Throwable.meldung(): String = message ?: ""
+
+private fun scheitert(env: Map<String, String>): String = shouldThrowAny { Konfiguration.ausUmgebung(env) }.meldung()
+
+private fun String.ohneGeheimnisse() = GEHEIMNISSE.values.forEach { this shouldNotContain it }
 
 class KonfigurationTest :
     FunSpec({
         test("REQ-001 K1: ohne Umgebungsvariablen bricht der Start ab und die Meldung nennt eine Variable") {
-            val fehler = shouldThrowAny { Konfiguration.ausUmgebung() }
-            (fehler.message ?: "") shouldMatch Regex("(?s).*DIGIRO_[A-Z_]+.*")
+            shouldThrowAny { Konfiguration.ausUmgebung(emptyMap()) }.meldung() shouldMatch Regex("(?s).*DIGIRO_[A-Z_]+.*")
         }
 
-        test("REQ-001 K1: die Meldung nennt den Namen der fehlenden Variable, nie einen Wert") {
-            val geheimnisse =
-                mapOf(
-                    "DIGIRO_HMAC_SCHLUESSEL" to "geheimer-hmac-wert-0815",
-                    "DIGIRO_SMTP_PASSWORT" to "geheimes-smtp-passwort-0815",
-                    "DIGIRO_SMS_API_SCHLUESSEL" to "geheimer-sms-schluessel-0815",
-                )
-            val fehler = shouldThrowAny { ausUmgebung(geheimnisse) }
-            val meldung = fehler.message ?: ""
-            meldung shouldMatch Regex("(?s).*DIGIRO_[A-Z_]+.*")
-            geheimnisse.values.forEach { meldung shouldNotContain it }
+        test("REQ-001 K1: mit allen Pflichtvariablen entstehen die Abhängigkeiten (Erfolgsfall)") {
+            val abh = Konfiguration.ausUmgebung(PFLICHT)
+            abh.oeffentlicheUrl shouldBe "digiro.example"
+            abh.rechtstexte.nutzungsbedingungen.version shouldBe "NB-7"
+            abh.rechtstexte.nutzungsbedingungen.url shouldBe "https://digiro.example/nutzungsbedingungen"
+            abh.rechtstexte.datenschutz.version shouldBe "DS-3"
+            abh.rechtstexte.datenschutz.url shouldBe "https://digiro.example/datenschutz"
+            abh.hmacSchluessel.size shouldBe 32
+            abh.versandbudget shouldBe 3.seconds
+            abh.mindestantwortzeit shouldBe 3500.milliseconds
         }
 
-        test("REQ-001 K1: mit leerer Umgebung nennt die Meldung nur Namen, die zur Konfiguration gehören") {
-            val fehler = shouldThrowAny { ausUmgebung(emptyMap()) }
-            (fehler.message ?: "") shouldContain "DIGIRO_"
+        test("REQ-001 K1: DIGIRO_SMTP_PORT ist optional (Standard 587), ein Wert wird angenommen") {
+            Konfiguration.ausUmgebung(PFLICHT + ("DIGIRO_SMTP_PORT" to "2525"))
+            scheitert(PFLICHT + ("DIGIRO_SMTP_PORT" to "kein-port")) shouldContain "DIGIRO_SMTP_PORT"
+            scheitert(PFLICHT + ("DIGIRO_SMTP_PORT" to "70000")) shouldContain "DIGIRO_SMTP_PORT"
         }
 
-        test("REQ-001 K26: keine Umgebungsvariable schaltet die TLS-Pflicht des SMTP-Versands ab (Quelltext-Wächter)") {
-            // Nur SmtpEinstellungen (Paket versand) und Testcode kennen tlsPflicht; die Konfiguration setzt sie nie.
+        PFLICHT.keys.forEach { name ->
+            test("REQ-001 K1: fehlt $name, nennt die Meldung genau diese Variable und keinen Wert") {
+                val meldung = scheitert(PFLICHT - name)
+                meldung shouldContain name
+                meldung.ohneGeheimnisse()
+                PFLICHT.filterKeys { it != name }.keys.forEach { meldung shouldNotContain it }
+            }
+
+            test("REQ-001 K1: ist $name leer, gilt sie als fehlend") {
+                val meldung = scheitert(PFLICHT + (name to ""))
+                meldung shouldContain name
+                meldung.ohneGeheimnisse()
+            }
+        }
+
+        test("REQ-001 K1: mehrere fehlende Variablen werden gemeinsam genannt") {
+            val meldung = scheitert(PFLICHT - "DIGIRO_SMTP_HOST" - "DIGIRO_MAIL_ABSENDER")
+            meldung shouldContain "DIGIRO_SMTP_HOST"
+            meldung shouldContain "DIGIRO_MAIL_ABSENDER"
+        }
+
+        test("REQ-001 K26: eine SMS-URL ohne https:// bricht den Start ab, die Meldung nennt den Namen, nicht den Wert") {
+            listOf(
+                "http://sms.example/api",
+                "ftp://sms.example/api",
+                "sms.example/api",
+                "//sms.example/api",
+                "https://",
+                "kein url mit leerzeichen",
+            ).forEach { url ->
+                val meldung = scheitert(PFLICHT + ("DIGIRO_SMS_API_URL" to url))
+                meldung shouldContain "DIGIRO_SMS_API_URL"
+                meldung shouldNotContain url
+            }
+        }
+
+        test("REQ-003 K3: DIGIRO_OEFFENTLICHE_URL ist nur ein Hostname, optional mit Port") {
+            listOf("digiro.example", "digiro.example:8443", "localhost", "app.digiro.eu").forEach {
+                Konfiguration.ausUmgebung(PFLICHT + ("DIGIRO_OEFFENTLICHE_URL" to it)).oeffentlicheUrl shouldBe it
+            }
+        }
+
+        test("REQ-003 K3: DIGIRO_OEFFENTLICHE_URL mit Schema, Pfad oder Leerzeichen bricht den Start ab") {
+            listOf(
+                "https://digiro.example",
+                "http://digiro.example",
+                "digiro.example/pfad",
+                "digiro.example/",
+                "digiro example",
+                " digiro.example",
+                "digiro.example?x=1",
+                "user@digiro.example",
+                "digiro.example:abc",
+            ).forEach { wert ->
+                val meldung = scheitert(PFLICHT + ("DIGIRO_OEFFENTLICHE_URL" to wert))
+                meldung shouldContain "DIGIRO_OEFFENTLICHE_URL"
+                meldung shouldNotContain wert
+            }
+        }
+
+        test("REQ-001 K1: ein zu kurzer oder ungültiger HMAC-Schlüssel bricht den Start ab, ohne den Wert zu nennen") {
+            listOf(Base64.getEncoder().encodeToString(ByteArray(31)), "kein base64 !!!", "geheim").forEach { wert ->
+                val meldung = scheitert(PFLICHT + ("DIGIRO_HMAC_SCHLUESSEL" to wert))
+                meldung shouldContain "DIGIRO_HMAC_SCHLUESSEL"
+                meldung shouldNotContain wert
+            }
+        }
+
+        test("REQ-001 K26: keine Umgebungsvariable schaltet die TLS-Pflicht des SMTP-Versands ab") {
+            // Auch gut gemeinte Schalter ändern nichts: die Konfiguration kennt keinen und setzt tlsPflicht nie.
+            Konfiguration.ausUmgebung(PFLICHT + mapOf("DIGIRO_SMTP_TLS_PFLICHT" to "false", "DIGIRO_SMTP_STARTTLS" to "false"))
             var wurzel: File? = File("").absoluteFile
             while (wurzel != null && !File(wurzel, "src/main/kotlin").exists()) wurzel = wurzel.parentFile
             val quellen = File(wurzel!!, "src/main/kotlin").walkTopDown().filter { it.extension == "kt" }.toList()
             val treffer = quellen.filter { it.readText().contains("tlsPflicht") }.map { it.name }
             treffer.all { it == "Nachrichtenversand.kt" || it.startsWith("Smtp") } shouldBe true
-            quellen.filter { it.name == "Konfiguration.kt" }.forEach {
-                it.readText().contains("TLS", ignoreCase = true) shouldBe false
-            }
+            quellen.filter { it.name == "Konfiguration.kt" }.forEach { it.readText().contains("TLS", ignoreCase = true) shouldBe false }
         }
     })

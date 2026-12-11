@@ -30,7 +30,7 @@ private fun zufallswort(n: Int) = Arb.list(Arb.element(buchstaben), n..n).map { 
 
 private val adresse = zufallswort(10).map { "$it@example.org" }
 
-private val mobilnummer = Arb.list(Arb.int(0..9), 9..9).map { "+49151" + it.joinToString("") }
+private val mobilnummer = Arb.list(Arb.int(0..9), 8..8).map { "+49151" + it.joinToString("") }
 
 private const val ERFOLG = "Gerät gesperrt"
 

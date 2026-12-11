@@ -220,6 +220,7 @@ private suspend fun Szenario.antwortFuer(name: String): Antwort {
 
         "sperrlink_ok" -> {
             legeKontoAn()
+            env.uhr.vor(61.seconds) // Frist je E-Mail-Adresse, Codes und Sperr-Links zählen gemeinsam
             sperrLinkAnfordern(email)
         }
 
