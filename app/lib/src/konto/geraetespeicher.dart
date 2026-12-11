@@ -6,11 +6,11 @@ import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 /// Typisierter Zugriff auf `FlutterSecureStorage` (Gerät, ADR 0005).
 ///
 /// Schlüssel nach design.md, Abschnitt "Gerät". Fehler des geschützten
-/// Speichers werden nicht behandelt, sondern an die [Sitzung] weitergegeben,
+/// Speichers werden nicht behandelt, sondern an die `Sitzung` weitergegeben,
 /// die daraufhin alle Daten löscht (REQ-003 K12).
 class Geraetespeicher {
   /// Erstellt den Zugriff; [speicher] ist für Tests austauschbar.
-  Geraetespeicher({FlutterSecureStorage? speicher})
+  new({FlutterSecureStorage? speicher})
     : _speicher = speicher ?? _plattformSpeicher;
 
   // Kein iCloud-Abgleich, nicht im Backup (ADR 0005); Android-Backup ist
@@ -74,21 +74,26 @@ class Geraetespeicher {
   Future<Kontodaten?> kontodaten() async {
     final roh = await _speicher.read(key: _kontodaten);
     if (roh == null) return null;
+    Object? j;
     try {
-      final j = jsonDecode(roh) as Map<String, dynamic>;
+      j = jsonDecode(roh);
+    } on FormatException {
+      j = null;
+    }
+    if (j is Map<String, dynamic> &&
+        j['vorname'] is String &&
+        j['nachname'] is String &&
+        j['email'] is String &&
+        j['mobilnummer'] is String) {
       return Kontodaten(
         vorname: j['vorname'] as String,
         nachname: j['nachname'] as String,
         email: j['email'] as String,
         mobilnummer: j['mobilnummer'] as String,
       );
-    } on FormatException {
-      await _speicher.delete(key: _kontodaten);
-      return null;
-    } on TypeError {
-      await _speicher.delete(key: _kontodaten);
-      return null;
     }
+    await _speicher.delete(key: _kontodaten);
+    return null;
   }
 
   /// Speichert die Kontodaten.

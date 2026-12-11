@@ -73,7 +73,7 @@ App:
 - [x] T39: `KontoApi`, `HttpKontoApi`, `Ergebnis` (REQ-001 K26, K30, REQ-019 K10)
 - [x] T40: `Geraetespeicher` (REQ-002 K10-12, REQ-003 K1)
 - [x] T41: `Sitzung`: Zustände, PIN-Prüfung, Zähler, Selbstsperre mit Bestätigung, 5-Minuten-Regel, 401-Behandlung (REQ-002 K1-3, K9-13, REQ-003 K12)
-- [ ] T42: `Biometrie` und `PlattformBiometrie` nach Ergebnis von T0b (REQ-002 K5-8)
+- [x] T42: `Biometrie` und `PlattformBiometrie` nach Ergebnis von T0b (REQ-002 K5-8) **Gerätenachweis T0b offen** (Fehlerzuordnung nach Quelltext von `flutter_secure_storage` 11.2.0, auf echtem Gerät unbestätigt; nativ T47 noch offen).
 - [ ] T43: Seiten Willkommen, Registrierung, Codes, PIN festlegen, Zustimmung erneuern (REQ-001)
 - [ ] T44: Seiten Entsperren, Start, Einstellungen (REQ-002, REQ-003 K1)
 - [ ] T45: Seiten Anmelden, Gerät verloren (REQ-019, REQ-003 K2, K8, K14)

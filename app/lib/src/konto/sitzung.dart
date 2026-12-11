@@ -5,7 +5,6 @@ import 'package:digiro/src/konto/ergebnis.dart';
 import 'package:digiro/src/konto/geraetespeicher.dart';
 import 'package:digiro/src/konto/konto_api.dart';
 import 'package:digiro/src/konto/pin_hash.dart';
-import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 
 /// Zustand der Sitzung.
@@ -268,8 +267,8 @@ class Sitzung extends ChangeNotifier {
   /// und alles außer Token und Merker löschen, dann das Backend informieren.
   Future<void> _selbstsperre() async {
     await speicher.selbstsperreAusstehendSetzen(wert: true);
-    await speicher.loeschenAusserSelbstsperre();
     await _biometrieAusschalten();
+    await speicher.loeschenAusserSelbstsperre();
     _kontodaten = null;
     _setze(const SelbstsperreAusstehend());
     await selbstsperreWiederholen();
@@ -283,11 +282,15 @@ class Sitzung extends ChangeNotifier {
     await speicher.loeschen();
   }
 
+  /// Entfernt den geschützten Eintrag der Biometrie, aber nur, wenn sie
+  /// eingeschaltet war (sonst könnte das Betriebssystem unnötig fragen).
   Future<void> _biometrieAusschalten() async {
     try {
-      await biometrie.ausschalten();
+      if (await speicher.biometrieAn()) await biometrie.ausschalten();
     } on Exception catch (e) {
-      debugPrint('Biometrie konnte nicht ausgeschaltet werden: $e');
+      debugPrint(
+        'Biometrie konnte nicht ausgeschaltet werden: ${e.runtimeType}',
+      );
     }
   }
 
