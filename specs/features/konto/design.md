@@ -141,7 +141,7 @@ fun pruefeVersand(bisher: List<Instant>, jetzt: Instant): Versandpruefung   // r
 - `DIGIRO_OEFFENTLICHE_URL` ist nur der Hostname (optional mit Port), ohne Schema. Das Backend baut Links immer mit `https://`; ein Wert mit Schema, Pfad oder Leerzeichen bricht den Start mit Meldung ab. So kann kein `http://`-Link entstehen.
 - Aufräumjob: `Aufraeumen.einmal(clock)` ist eine öffentliche Funktion, die die `DELETE`-Anweisungen einmal ausführt; die Coroutine ruft sie alle 10 Minuten auf. Tests rufen `einmal` direkt mit der Test-Uhr auf.
 - Fünfter Fehlversuch: Die Antwort ist `code_falsch` mit `verbleibendeVersuche: 0`; ab dann ist der Code ungültig, und jede weitere Eingabe, auch die richtige, ergibt `zu_viele_versuche` (K13, K14).
-- `GET /v1/rechtstexte` antwortet 503 `rechtstexte_nicht_verfuegbar` nur, wenn die Datenbank nicht erreichbar ist (der Endpunkt prüft die Verbindung nicht eigens; die Fassungen kommen aus der Konfiguration, die beim Start vollständig sein muss). Im Backend ist der Fall damit ein allgemeiner Datenbankfehler; die App behandelt 503 wie "keine Verbindung" mit erneutem Versuch.
+- `GET /v1/rechtstexte` liest nur die beim Start geprüfte Konfiguration und erzeugt selbst nie 503. Das Vertragsbeispiel `rechtstexte_nicht_verfuegbar` (503) steht für einen Ausfall vor dem Backend (z. B. Proxy, Wartung) und wird nur in der App geprüft: sie behandelt es wie "keine Verbindung" mit erneutem Versuch.
 
 ### App-intern
 ```dart
