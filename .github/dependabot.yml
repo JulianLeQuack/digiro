@@ -23,6 +23,15 @@ updates:
     groups:
       minor-and-patch:
         update-types: [minor, patch]
+    # Kotlin stays below 2.4.30 because CodeQL does not support newer versions
+    # (see CLAUDE.md). Remove once CodeQL supports a newer Kotlin release.
+    ignore:
+      - dependency-name: "org.jetbrains.kotlin.jvm"
+        versions: [">= 2.4.30"]
+      - dependency-name: "org.jetbrains.kotlin.plugin.serialization"
+        versions: [">= 2.4.30"]
+      - dependency-name: "org.jetbrains.kotlin:*"
+        versions: [">= 2.4.30"]
   # <<< ECOSYSTEMS
   - package-ecosystem: github-actions
     directory: "/"
