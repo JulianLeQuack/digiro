@@ -7,9 +7,9 @@ Testorte (CLAUDE.md): App-Unit-, Eigenschafts- und Widget-Tests in `app/test/uni
 ## 0. Vorbereitung (blockiert alles Weitere)
 - [x] T0a: Nutzer hat E1 und E3 bis E10 entschieden (2026-12-11); ADR 0003, 0005, 0006 akzeptiert; REQ-003 K3 präzisiert, REQ-001 K28 und K29 ergänzt. E2: E-Mail per SMTP, SMS per HTTP-API; ADR 0004 akzeptiert.
 - [ ] T0b: Machbarkeit auf echten Geräten (manuell durch den Nutzer, Android: Samsung Galaxy S25; iOS offen): biometrisch geschützter Eintrag mit `flutter_secure_storage` 11.2.0 anlegen, Fingerabdruck/Gesicht neu anlegen, Fehlercode beim Lesen notieren; Abbruch und Fehlschlag unterscheiden. Ergebnis in ADR 0005 festhalten; wird nicht ungültig → neues ADR vor T42 (REQ-002 K6-8)
-- [ ] T0c: Abhängigkeiten eintragen und Lockfiles aktualisieren: Backend `postgresql`, `flyway-core`, `flyway-database-postgresql`, `ktor-server-auth`, `angus-mail` 2.0.5, Test `embedded-postgres` mit `embedded-postgres-binaries-bom`; App `flutter_secure_storage`, `local_auth`, `crypto` (direkt). `make setup`, `make lint` grün (REQ-001, REQ-002, REQ-003, REQ-019)
-- [ ] T0d: Liste der SEPA-Länder und ihrer Vorwahlen aus der aktuellen EPC-Liste (EPC409-09) ableiten, Quelle und Stand notieren; als Testdaten für T22 und Konstante für T28 (REQ-001 K9)
-- [ ] T0e: Signaturen aus `design.md` (Schnittstellen und Verträge) als Stummel mit `TODO()` bzw. `UnimplementedError` anlegen, damit Tests kompilieren und aus dem richtigen Grund fehlschlagen (alle)
+- [x] T0c: Abhängigkeiten eintragen und Lockfiles aktualisieren: Backend `postgresql`, `flyway-core`, `flyway-database-postgresql`, `ktor-server-auth`, `angus-mail` 2.0.5, Test `embedded-postgres` mit `embedded-postgres-binaries-bom`; App `flutter_secure_storage`, `local_auth`, `crypto` (direkt). `make setup`, `make lint` grün (REQ-001, REQ-002, REQ-003, REQ-019)
+- [ ] T0d: Liste der SEPA-Länder und ihrer Vorwahlen aus der aktuellen EPC-Liste (EPC409-09) ableiten, Quelle und Stand notieren; als Testdaten für T22 und Konstante für T28 (REQ-001 K9). Offen: europeanpaymentscouncil.eu war am 2026-12-11 aus der Entwicklungsumgebung nicht erreichbar (Proxy: HTTP 403, Host nicht freigegeben); Liste nicht geraten, Abruf nachholen
+- [x] T0e: Signaturen aus `design.md` (Schnittstellen und Verträge) als Stummel mit `TODO()` bzw. `UnimplementedError` anlegen, damit Tests kompilieren und aus dem richtigen Grund fehlschlagen (alle)
 
 ## 1. Tests (rot)
 
