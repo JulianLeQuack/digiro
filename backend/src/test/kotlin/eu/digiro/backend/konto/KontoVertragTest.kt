@@ -5,6 +5,7 @@ import eu.digiro.backend.testhilfe.Szenario
 import eu.digiro.backend.testhilfe.TestUmgebung
 import eu.digiro.backend.testhilfe.Vertraege
 import eu.digiro.backend.testhilfe.VertragsBeispiel
+import eu.digiro.backend.testhilfe.anderer
 import eu.digiro.backend.testhilfe.mitApi
 import eu.digiro.backend.versand.Nachricht
 import io.kotest.assertions.withClue
@@ -240,8 +241,6 @@ private suspend fun Szenario.antwortFuer(name: String): Antwort {
         }
     }
 }
-
-private fun anderer(code: String): String = if (code == "000000") "000001" else "000000"
 
 private fun VertragsBeispiel.pruefe(a: Antwort) {
     withClue("Status von $name: $a") { a.status shouldBe status }

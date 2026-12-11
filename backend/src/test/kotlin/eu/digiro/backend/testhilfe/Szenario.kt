@@ -274,3 +274,6 @@ class Szenario(
         fun tokenAusLink(link: String): String = TOKEN.find(link)?.groupValues?.get(1) ?: error("kein Token im Link")
     }
 }
+
+/** Ein Code, der garantiert nicht [code] ist. */
+fun anderer(code: String): String = if (code == "000000") "000001" else "000000"
