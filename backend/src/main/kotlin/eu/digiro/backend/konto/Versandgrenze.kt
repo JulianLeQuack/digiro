@@ -1,8 +1,7 @@
 package eu.digiro.backend.konto
 
+import java.time.Duration
 import java.time.Instant
-
-// Stummel nach specs/features/konto/design.md (T0e); die Umsetzung folgt in T29.
 
 enum class Grund { FRIST, LIMIT }
 
@@ -15,9 +14,24 @@ sealed interface Versandpruefung {
     ) : Versandpruefung
 }
 
-/** Reine Funktion, REQ-001 K17, K18: 60 Sekunden Abstand, höchstens 5 Nachrichten in 60 Minuten. */
-@Suppress("UNUSED_PARAMETER")
+private val FRIST: Duration = Duration.ofSeconds(60)
+private val FENSTER: Duration = Duration.ofMinutes(60)
+private const val MAX_IM_FENSTER = 5
+
+/**
+ * Reine Funktion, REQ-001 K17, K18: 60 Sekunden Abstand, höchstens 5 Nachrichten in 60 Minuten.
+ * `Warten.bis` ist der früheste Zeitpunkt, zu dem der Versand wieder erlaubt wäre.
+ */
 fun pruefeVersand(
     bisher: List<Instant>,
     jetzt: Instant,
-): Versandpruefung = TODO("T29")
+): Versandpruefung {
+    val fristEnde = bisher.maxOrNull()?.plus(FRIST)?.takeIf { it.isAfter(jetzt) }
+    val imFenster = bisher.filter { it.plus(FENSTER).isAfter(jetzt) }.sorted()
+    val limitEnde = if (imFenster.size >= MAX_IM_FENSTER) imFenster[imFenster.size - MAX_IM_FENSTER].plus(FENSTER) else null
+    return when {
+        limitEnde != null && (fristEnde == null || !limitEnde.isBefore(fristEnde)) -> Versandpruefung.Warten(Grund.LIMIT, limitEnde)
+        fristEnde != null -> Versandpruefung.Warten(Grund.FRIST, fristEnde)
+        else -> Versandpruefung.Erlaubt
+    }
+}
