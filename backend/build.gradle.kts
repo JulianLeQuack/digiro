@@ -40,6 +40,20 @@ dependencies {
     testImplementation("io.kotest:kotest-property:$kotestVersion")
 }
 
+ktlint {
+    version.set("1.8.0")
+}
+
+// ktlint bringt ein altes logback mit bekannten Schwachstellen mit; auf die Version des Backends anheben.
+configurations.matching { it.name.startsWith("ktlint") }.configureEach {
+    resolutionStrategy.eachDependency {
+        if (requested.group == "ch.qos.logback") {
+            useVersion("1.6.8")
+            because("GHSA-25qh-j22f-pwp8 u. a. in logback 1.3.14")
+        }
+    }
+}
+
 tasks.withType<Test>().configureEach {
     useJUnitPlatform()
 }
