@@ -38,7 +38,7 @@ Akzeptanzkriterien:
 6. WENN die Person eine App-PIN festgelegt hat, DANN SOLL das System sie diese ein zweites Mal eingeben lassen.
 7. WENN beide Eingaben der App-PIN übereinstimmen, DANN SOLL das System das Konto anlegen und das Gerät an das Konto binden.
 8. FALLS die E-Mail-Adresse oder Mobilnummer ungültig ist, DANN SOLL das System das betroffene Feld markieren, den Grund nennen und keinen Code senden.
-9. FALLS die Mobilnummer nicht aus einem Land des SEPA-Raums stammt, DANN SOLL das System das Feld markieren, den Grund nennen und keinen Code senden.
+9. FALLS die Mobilnummer keine deutsche Mobilfunknummer ist, DANN SOLL das System das Feld markieren, den Grund nennen und keinen Code senden.
 10. FALLS Vor- oder Nachname leer ist oder nur aus Leerzeichen besteht, DANN SOLL das System das Feld markieren und die Registrierung nicht fortsetzen.
 11. FALLS die Person nicht bestätigt, dass sie mindestens 18 Jahre alt ist, DANN SOLL das System die Registrierung nicht fortsetzen.
 12. FALLS die Person den Nutzungsbedingungen oder dem Datenschutzhinweis nicht zustimmt, DANN SOLL das System die Registrierung nicht fortsetzen.
@@ -139,7 +139,7 @@ Keine. Festlegungen vom 2026-12-11 (Vorschläge vom Nutzer bestätigt):
 - F4 Sperren ohne Gerät: Sperr-Link per E-Mail über "Gerät verloren?" auf der Anmeldeseite, einmal nutzbar, 30 Minuten gültig, auch in jeder Benachrichtigung über eine neue Gerätebindung.
 - F5 App-PIN: genau 6 Ziffern, ohne sechs gleiche Ziffern und ohne lückenlos auf- oder absteigende Folgen.
 - F6 Versandgrenzen: neuer Code frühestens nach 60 Sekunden, höchstens 5 Nachrichten pro Empfänger und Stunde.
-- Bestätigt als Festlegung: eindeutige E-Mail-Adresse und Mobilnummer je Konto, Mobilnummern nur aus dem SEPA-Raum, Codes 10 Minuten und 5 Fehlversuche, Löschung nicht abgeschlossener Registrierungen nach 24 Stunden, Entsperren ohne Netz mit zuletzt geladenen Daten, Wiederherstellung nur über den Support.
+- Bestätigt als Festlegung: eindeutige E-Mail-Adresse und Mobilnummer je Konto, Mobilnummern in der ersten Version nur aus Deutschland (Entscheidung 2026-12-11, ersetzt "nur aus dem SEPA-Raum"), Codes 10 Minuten und 5 Fehlversuche, Löschung nicht abgeschlossener Registrierungen nach 24 Stunden, Entsperren ohne Netz mit zuletzt geladenen Daten, Wiederherstellung nur über den Support.
 
 ## Prüfliste vor der Freigabe
 - [x] Keine offenen KLÄREN-Marker mehr
@@ -157,3 +157,4 @@ Keine. Festlegungen vom 2026-12-11 (Vorschläge vom Nutzer bestätigt):
 | 2026-12-11 | Geklärt: F1 bis F6 und Annahmen nach Vorschlag übernommen; ein Gerät pro Konto, Geräteliste entfällt, Sperr-Link per E-Mail; Status approved | REQ-001, REQ-002, REQ-003, REQ-019 | – |
 | 2026-12-11 | Design-Entscheidungen E5, E6, E10: Sperre erst nach Bestätigung, Grenzen für Namen, Nachweis der Zustimmung | REQ-001, REQ-003 | – |
 | 2026-12-11 | Nach Analyse: REQ-001 K28 ohne Codeversand, K30 (veraltete Fassung der Rechtstexte), K31 (Versandgrenze bei nur einem Empfänger); REQ-003 K3 an das beim Versand gebundene Gerät gekoppelt, K15 bis K17 (Versandfehler Sperr-Link, Versandfehler Benachrichtigung, kein Gerät mehr gebunden), überholte Annahme zu Versandgrenzen gestrichen (steht in K11); REQ-019 K8 verweist auf REQ-001 K31 | REQ-001, REQ-003, REQ-019 | – |
+| 2026-12-11 | Mobilnummern in der ersten Version nur aus Deutschland (K9) | REQ-001 | – |

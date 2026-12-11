@@ -89,7 +89,7 @@ Alle Anfragen und Antworten JSON, UTF-8. Beispiele für jede Zeile stehen in `ve
 - `rechtstexte` = `{nutzungsbedingungen: {version, url}, datenschutz: {version, url}}`.
 - Token: Kopfzeile `Authorization: Bearer <geraeteToken>`, geprüft mit dem Ktor-Plugin `Authentication` (`bearer`).
 - Fehlerform: `{fehler: <code>, …}` mit diesen Zusatzfeldern:
-  - `eingabe_ungueltig`: `felder: {<feld>: <grund>}`, Gründe `leer`, `ungueltig`, `nicht_sepa`, `zu_lang`, `fehlt`.
+  - `eingabe_ungueltig`: `felder: {<feld>: <grund>}`, Gründe `leer`, `ungueltig`, `nicht_unterstuetzt`, `zu_lang`, `fehlt`.
   - `zustimmung_veraltet`: `aktuell: rechtstexte`.
   - `warten`: `kanal`, `grund: "frist" | "limit"`, `wartenBis`. `frist` = 60-Sekunden-Regel (App zeigt Sekunden), `limit` = 5 pro Stunde (App zeigt Uhrzeit). Bei zwei Empfängern der Kanal mit dem späteren `wartenBis` (K31).
   - `versand_fehlgeschlagen`: `kanal`, optional `vorgangId` (wenn der Vorgang angelegt wurde und nur ein Kanal fehlte).
@@ -186,7 +186,7 @@ Eine Spalte `gebunden_am` gibt es nicht; kein Requirement braucht den Zeitpunkt 
 Eingaberegeln (Backend und App gleich, Backend maßgeblich):
 - Vor- und Nachname: zuerst Leerraum außen entfernen. Danach nicht leer (K10); höchstens 100 Zeichen (K28); jedes Zeichen ist ein Buchstabe (`\p{L}`), ein kombinierendes Zeichen (`\p{M}`), Bindestrich, Apostroph (`'` oder `’`) oder Leerzeichen (K3, K28). "Zeichen" heißt Unicode-Codepoint ohne Normalisierung: Dart `runes.length` und `RegExp(…, unicode: true)`, Kotlin `codePointCount(0, length)` und `Character.getType` bzw. `\p{…}`. Ein zerlegtes "é" (e + Akzent) zählt also als 2.
 - E-Mail: getrimmt, höchstens 254 Zeichen, genau ein `@`, nicht leerer lokaler Teil, Domain mit mindestens einem Punkt, keine Leer- oder Steuerzeichen (damit auch kein CR/LF für SMTP-Kopfzeilen). Danach klein geschrieben.
-- Mobilnummer: App wählt die Ländervorwahl aus einer Liste der SEPA-Länder und setzt E.164 zusammen. Backend: `^\+[1-9][0-9]{7,14}$` sonst `ungueltig` (K8); Ländervorwahl nicht in der SEPA-Liste → `nicht_sepa` (K9). Die Liste der Vorwahlen wird aus der aktuellen EPC-Liste der SEPA-Länder (EPC409-09) abgeleitet und mit Quelle und Stand im Code vermerkt. Ob eine Nummer wirklich ein Mobilanschluss ist, zeigt erst die Zustellung der SMS (E4).
+- Mobilnummer (Entscheidung 2026-12-11: erste Version nur Deutschland): App zeigt die feste Vorwahl +49, nimmt die Nummer mit oder ohne führende 0 und setzt E.164 zusammen. Backend: `^\+[1-9][0-9]{7,14}$` sonst `ungueltig` (K8); keine deutsche Mobilfunknummer, also nicht `^\+491[5-7][0-9]{8,9}$` → `nicht_unterstuetzt` (K9). Quelle der Bereiche: Bundesnetzagentur, Mobile Dienste (0)15, (0)16, (0)17 (https://www.bundesnetzagentur.de/DE/Fachthemen/Telekommunikation/Nummerierung/MobileDienste/start.html), Stand 2026-12-11. Weitere Länder kommen als eigenes Requirement. Ob eine Nummer wirklich erreichbar ist, zeigt erst die Zustellung der SMS (E4).
 - App-PIN: genau 6 ASCII-Ziffern (K19), nicht sechs gleiche (K20), keine der Folgen 012345, 123456, 234567, 345678, 456789, 987654, 876543, 765432, 654321, 543210 (K21). Es bleiben 999 980 gültige PINs.
 
 ### Gerät (`flutter_secure_storage`)
@@ -207,7 +207,7 @@ PBKDF2-Iterationen: Startwert 100 000; die Umsetzung misst auf einem Mittelklass
 | Fehlerfall | Erkennung | Reaktion | REQ |
 |---|---|---|---|
 | E-Mail oder Mobilnummer ungültig | App-Regel vor dem Senden; Backend 422 `ungueltig` | Feld markieren, Grund nennen, nichts senden | 001 K8 |
-| Mobilnummer nicht aus dem SEPA-Raum | Backend 422 `nicht_sepa` (App bietet nur SEPA-Vorwahlen an) | Feld markieren, Grund nennen, nichts senden | 001 K9 |
+| keine deutsche Mobilfunknummer | App-Regel und Backend 422 `nicht_unterstuetzt` | Feld markieren, Grund nennen, nichts senden | 001 K9 |
 | Vor- oder Nachname leer oder nur Leerzeichen | App-Regel; Backend 422 `leer` | Feld markieren, nicht fortsetzen, nichts senden | 001 K10 |
 | Vor- oder Nachname über 100 Zeichen oder mit nicht erlaubtem Zeichen | App-Regel; Backend 422 `zu_lang` bzw. `ungueltig` | Feld markieren, Grund nennen ("höchstens 100 Zeichen" bzw. "nur Buchstaben, Akzente, Bindestriche, Apostrophe und Leerzeichen"), nichts senden | 001 K28 |
 | Volljährigkeit nicht bestätigt | App: Knopf "Weiter" meldet fehlende Bestätigung; Backend 422 `volljaehrig: fehlt` | nicht fortsetzen | 001 K11 |
@@ -293,7 +293,7 @@ Backend mit `kotest-property`, App mit `kiri_check`.
 2. Für jeden Namen aus 1 bis 100 Codepoints, die alle Buchstaben, kombinierende Zeichen, Bindestriche, Apostrophe oder Leerzeichen sind, mit mindestens einem Buchstaben und ohne Leerraum außen, gilt: er wird angenommen. (REQ-001 K3, K28, App und Backend)
 3. Gegeneigenschaft: Für jede Zeichenkette, die nach dem Trimmen leer ist, mehr als 100 Codepoints hat oder mindestens einen Codepoint außerhalb der erlaubten Menge enthält, gilt: sie wird mit `leer`, `zu_lang` bzw. `ungueltig` abgelehnt, und es wird nichts versendet. Grenzwerte 100 und 101 Codepoints, auch mit Zeichen außerhalb der BMP und mit zerlegten Akzenten. (REQ-001 K10, K28, App und Backend)
 4. Für jede E-Mail-Adresse gilt: Normalisieren ist idempotent, und zwei Adressen, die sich nur in Groß- und Kleinschreibung oder äußeren Leerzeichen unterscheiden, landen beim selben Konto. (REQ-001 K4)
-5. Für jede Vorwahl aus der SEPA-Liste und jede Teilnehmernummer passender Länge wird die Nummer angenommen; für jede andere Vorwahl wird sie mit `nicht_sepa` abgelehnt. (REQ-001 K8, K9)
+5. Für jede Nummer +49 15x/16x/17x mit 8 oder 9 weiteren Ziffern wird die Nummer angenommen; für jede andere formal gültige Nummer (andere Ländervorwahl, deutsches Festnetz) wird sie mit `nicht_unterstuetzt` abgelehnt. (REQ-001 K8, K9)
 6. Für jede Folge von Versandanfragen an einen Empfänger gilt: zwei erlaubte liegen mindestens 60 s auseinander, in keinem 60-Minuten-Fenster sind mehr als 5 erlaubt, und jede abgelehnte Anfrage hätte eine der beiden Regeln verletzt. `wartenBis` liegt nie in der Vergangenheit. Für zwei Empfänger gilt zusätzlich: entweder an beide oder an keinen, und `wartenBis` ist das spätere der beiden. (REQ-001 K17, K18, K31)
 7. Für jede Folge von Code-Eingaben gilt: höchstens 5 falsche werden gezählt, `verbleibendeVersuche` = 5 − Fehlversuche, nach dem fünften Fehlversuch wird auch der richtige Code abgelehnt. (REQ-001 K13, K14)
 8. Für jedes Code-Alter a gilt: angenommen genau dann, wenn a ≤ 10 min; für jedes Sperr-Link-Alter a: gültig genau dann, wenn a ≤ 30 min und unbenutzt. (REQ-001 K15, REQ-003 K5, K9)
@@ -325,7 +325,7 @@ Backend mit `kotest-property`, App mit `kiri_check`.
 | E1 | Datenbank jetzt oder zuerst im Speicher? | PostgreSQL jetzt (ADR 0003). |
 | E2 | Versandweg für E-Mail und SMS | E-Mail per SMTP (Angus Mail), zuerst über ein EU-Relay, später eigener Mailserver per Konfiguration möglich; SMS über HTTP-API eines EU-Anbieters (ADR 0004). Anbieterwahl vor dem ersten Deployment. |
 | E3 | Wo laufen Backend und Datenbank? | später Hetzner; vorerst Deployment auf einem Ubuntu-Server in Docker, langfristig Kubernetes. Nicht Teil dieses Features. |
-| E4 | Mobilnummer ohne Bibliothek prüfen | ja, nur Format und SEPA-Vorwahl. |
+| E4 | Mobilnummer ohne Bibliothek prüfen | ja, nur Format; Bereich nach Entscheidung vom 2026-12-11 nur deutsche Mobilfunknummern. |
 | E5 | Sperr-Link erst nach Knopfdruck | ja, REQ-003 K3 präzisiert. |
 | E6 | Namen höchstens 100 Zeichen, nur erlaubte Zeichen | ja, REQ-001 K28. |
 | E7 | Restrisiko Versandfehler bei Anmeldung verrät Konto | hingenommen. |
