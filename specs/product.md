@@ -8,7 +8,7 @@ Privatpersonen mit einem Girokonto bei einer Bank im SEPA-Raum, zuerst in Deutsc
 
 ## Plattform und Stack
 - App: Flutter (Dart) für Android und iOS aus einer Codebasis. Siehe `decisions/0001-stack.md`.
-- Backend: Kotlin mit Ktor auf der JVM, später PostgreSQL. Hält die Schlüssel zum Zahlungsanbieter, damit sie nie auf dem Gerät liegen.
+- Backend: Kotlin mit Ktor auf der JVM, Daten in PostgreSQL (siehe `decisions/0003-persistenz-postgresql.md`). Hält die Schlüssel zum Zahlungsanbieter, damit sie nie auf dem Gerät liegen.
 - Zahlungen und Kontozugriff: über einen nach PSD2 lizenzierten Anbieter, zuerst finAPI, hinter einer austauschbaren Schnittstelle für den späteren Ausbau in andere EU-Länder. Siehe `decisions/0002-zahlungsanbieter.md`.
 
 ## Erfolgskriterien
@@ -17,7 +17,7 @@ Privatpersonen mit einem Girokonto bei einer Bank im SEPA-Raum, zuerst in Deutsc
 - Die App enthält keine Tracking-Dienste; jeder kann das im Quellcode nachprüfen.
 
 ## Erste Version (Bauplan)
-1. Konto und Anmeldung: `features/konto/spec.md` (REQ-001 bis REQ-003)
+1. Konto und Anmeldung: `features/konto/spec.md` (REQ-001 bis REQ-003, REQ-019)
 2. Bankkonto verknüpfen: `features/bankkonto/spec.md` (REQ-004 bis REQ-006)
 3. Geld senden per Echtzeitüberweisung: `features/ueberweisung/spec.md` (REQ-007 bis REQ-009)
 4. Zahlungsanforderung per QR-Code oder Link: `features/zahlungsanforderung/spec.md` (REQ-010, REQ-011)

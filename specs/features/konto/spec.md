@@ -57,8 +57,10 @@ Akzeptanzkriterien:
 25. FALLS dieselbe E-Mail-Adresse oder Mobilnummer gleichzeitig in zwei Registrierungen bestätigt wird, DANN SOLL das System höchstens ein Konto anlegen.
 26. FALLS keine Verbindung besteht oder ein Code nicht versendet werden kann, DANN SOLL das System das verständlich melden, die Eingaben erhalten und einen erneuten Versuch anbieten.
 27. FALLS eine Registrierung nicht innerhalb von 24 Stunden abgeschlossen wird, DANN SOLL das System die bis dahin erhobenen Angaben löschen.
-28. FALLS Vor- oder Nachname länger als 100 Zeichen ist oder andere Zeichen als Buchstaben, Akzente, Bindestriche, Apostrophe und Leerzeichen enthält, DANN SOLL das System das Feld markieren und den Grund nennen.
+28. FALLS Vor- oder Nachname länger als 100 Zeichen ist oder andere Zeichen als Buchstaben, Akzente, Bindestriche, Apostrophe und Leerzeichen enthält, DANN SOLL das System das Feld markieren, den Grund nennen und keinen Code senden.
 29. WENN das System ein Konto anlegt, DANN SOLL es Zeitpunkt und Version der Nutzungsbedingungen und des Datenschutzhinweises speichern, denen die Person zugestimmt hat.
+30. FALLS die Fassung der Nutzungsbedingungen oder des Datenschutzhinweises, der die Person zugestimmt hat, vor dem Anlegen des Kontos nicht mehr die aktuelle ist, DANN SOLL das System die aktuelle Fassung anzeigen, die Zustimmung dazu erneut verlangen und das Konto erst danach anlegen.
+31. FALLS bei einer Registrierung an die E-Mail-Adresse oder an die Mobilnummer nach Kriterium 17 oder 18 gerade keine Nachricht gesendet werden darf, DANN SOLL das System an keinen der beiden Empfänger senden und anzeigen, ab wann es für beide wieder möglich ist.
 
 ### REQ-002: Entsperren auf dem gebundenen Gerät
 Status: approved
@@ -85,12 +87,10 @@ Status: approved
 
 Ein Konto ist an genau ein Gerät gebunden (REQ-019), deshalb gibt es keine Geräteliste. Nutzer melden das Gerät in der App ab oder sperren es, auch ohne es in der Hand zu haben: über einen Sperr-Link per E-Mail oder durch Anmeldung auf einem neuen Gerät. Ein gesperrtes Gerät kann danach nichts mehr tun und zeigt keine Kontodaten mehr.
 
-Annahme: Für Sperr-Links gelten dieselben Versandgrenzen wie für Codes (REQ-001, Kriterien 17 und 18).
-
 Akzeptanzkriterien:
 1. WENN ein Nutzer sich auf seinem Gerät abmeldet, DANN SOLL das System die Bindung dieses Geräts lösen und alle Kontodaten von diesem Gerät entfernen.
 2. WENN eine Person auf der Anmeldeseite der App "Gerät verloren?" wählt und eine E-Mail-Adresse eingibt, DANN SOLL das System einen Sperr-Link an diese Adresse senden.
-3. WENN eine Person einen gültigen Sperr-Link öffnet und die Sperre bestätigt, DANN SOLL das System das gebundene Gerät des Kontos sperren und die Sperre bestätigen.
+3. WENN eine Person einen gültigen Sperr-Link öffnet und die Sperre bestätigt, DANN SOLL das System das Gerät sperren, das beim Versand des Links an das Konto gebunden war, und die Sperre bestätigen.
 4. Das System SOLL in jede Benachrichtigung über eine neue Gerätebindung (REQ-019) einen Sperr-Link aufnehmen.
 5. Das System SOLL jeden Sperr-Link nur einmal und nur 30 Minuten lang gelten lassen.
 6. WENN ein Gerät gesperrt wird, DANN SOLL das System alle Zugriffe dieses Geräts sofort ungültig machen.
@@ -102,6 +102,9 @@ Akzeptanzkriterien:
 12. FALLS ein gesperrtes Gerät eine Aktion versucht, DANN SOLL das System sie ablehnen, die Kontodaten von diesem Gerät entfernen und zur Anmeldung (REQ-019) führen.
 13. FALLS ein Gerät während einer laufenden Aktion gesperrt wird, DANN SOLL das System jede danach eintreffende Anfrage dieses Geräts ablehnen.
 14. FALLS das Abmelden oder die Anforderung eines Sperr-Links wegen fehlender Verbindung nicht bestätigt werden kann, DANN SOLL das System das melden und den Vorgang nicht als erledigt anzeigen.
+15. FALLS ein angeforderter Sperr-Link nicht versendet werden kann, DANN SOLL das System sich gegenüber der Person genauso verhalten wie bei erfolgreichem Versand.
+16. FALLS eine Benachrichtigung über eine neue Gerätebindung oder über eine Sperre nicht versendet werden kann, DANN SOLL das System die Bindung bzw. die Sperre bestehen lassen, den Fehler für den Betrieb festhalten und den Versand nicht wiederholen.
+17. FALLS beim Bestätigen eines gültigen Sperr-Links das Gerät, das beim Versand des Links gebunden war, nicht mehr gebunden ist oder damals kein Gerät gebunden war, DANN SOLL das System nichts sperren, den Link als benutzt werten und mitteilen, dass kein zu sperrendes Gerät mehr gebunden ist.
 
 ### REQ-019: Anmeldung auf einem neuen oder gesperrten Gerät
 Status: approved
@@ -116,7 +119,7 @@ Akzeptanzkriterien:
 5. WENN ein Gerät neu an ein Konto gebunden wurde, DANN SOLL das System eine Benachrichtigung mit Sperr-Link (REQ-003, Kriterium 4) an die E-Mail-Adresse des Kontos senden.
 6. FALLS zur eingegebenen E-Mail-Adresse kein Konto gehört, DANN SOLL das System sich gegenüber der Person genauso verhalten wie bei einem bestehenden Konto und keinen Code senden.
 7. FALLS ein Code falsch eingegeben wird, fünfmal falsch eingegeben wurde oder älter als 10 Minuten ist, DANN SOLL das System so reagieren wie bei der Registrierung (REQ-001, Kriterien 13 bis 15).
-8. FALLS Codes zu früh oder zu oft angefordert werden, DANN SOLL das System so reagieren wie bei der Registrierung (REQ-001, Kriterien 17 und 18).
+8. FALLS Codes zu früh oder zu oft angefordert werden, DANN SOLL das System so reagieren wie bei der Registrierung (REQ-001, Kriterien 17, 18 und 31).
 9. FALLS zwei Geräte die Anmeldung für dasselbe Konto gleichzeitig abschließen, DANN SOLL das System höchstens eines davon gebunden lassen und das andere wie ein gesperrtes Gerät behandeln.
 10. FALLS keine Verbindung besteht oder ein Code nicht versendet werden kann, DANN SOLL das System das verständlich melden und einen erneuten Versuch anbieten.
 
@@ -153,3 +156,4 @@ Keine. Festlegungen vom 2026-12-11 (Vorschläge vom Nutzer bestätigt):
 | 2026-12-11 | Überarbeitet (EARS, Fehlerfälle, Grenzwerte); REQ-019 Anmeldung auf neuem Gerät ergänzt; offene Fragen F1 bis F6 | REQ-001, REQ-002, REQ-003, REQ-019 | – |
 | 2026-12-11 | Geklärt: F1 bis F6 und Annahmen nach Vorschlag übernommen; ein Gerät pro Konto, Geräteliste entfällt, Sperr-Link per E-Mail; Status approved | REQ-001, REQ-002, REQ-003, REQ-019 | – |
 | 2026-12-11 | Design-Entscheidungen E5, E6, E10: Sperre erst nach Bestätigung, Grenzen für Namen, Nachweis der Zustimmung | REQ-001, REQ-003 | – |
+| 2026-12-11 | Nach Analyse: REQ-001 K28 ohne Codeversand, K30 (veraltete Fassung der Rechtstexte), K31 (Versandgrenze bei nur einem Empfänger); REQ-003 K3 an das beim Versand gebundene Gerät gekoppelt, K15 bis K17 (Versandfehler Sperr-Link, Versandfehler Benachrichtigung, kein Gerät mehr gebunden), überholte Annahme zu Versandgrenzen gestrichen (steht in K11); REQ-019 K8 verweist auf REQ-001 K31 | REQ-001, REQ-003, REQ-019 | – |
