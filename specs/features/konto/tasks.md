@@ -1,0 +1,80 @@
+# Aufgaben: Konto und Anmeldung
+
+Reihenfolge ist verbindlich. Jede Aufgabe ist klein genug für einen Commit und nennt die REQ-IDs, die sie betrifft. Abhaken, sobald erledigt.
+
+Testorte (CLAUDE.md): App-Unit-, Eigenschafts- und Widget-Tests in `app/test/unit/` (nur dort misst `make test` die Coverage, deshalb liegen die Widget-Tests der einzelnen Seiten hier), App-Szenarien in `app/test/acceptance/`, Backend-Unit- und Integrationstests in `backend/src/test/kotlin/eu/digiro/backend/`, Backend-Szenarien in `backend/src/test/kotlin/eu/digiro/backend/acceptance/`. Jeder Testname nennt die REQ-ID.
+
+## 0. Vorbereitung (blockiert alles Weitere)
+- [ ] T0a: Nutzer entscheidet E1 bis E10 aus `design.md`; ADR 0003 bis 0006 auf `akzeptiert` (oder Design anpassen). Bei E5, E6, E10 mit Ja: Kriterien in `spec.md` ergänzen (REQ-003 K3 präzisieren, REQ-001 K28, ggf. K29), Änderungshistorie (REQ-001, REQ-003)
+- [ ] T0b: Machbarkeit auf echten Geräten (manuell, Android ab API 28 und iOS): biometrisch geschützter Eintrag mit `flutter_secure_storage` 11.2.0 anlegen, Fingerabdruck/Gesicht neu anlegen, Fehlercode beim Lesen notieren; Abbruch und Fehlschlag unterscheiden. Ergebnis in ADR 0005 festhalten; wird nicht ungültig → neues ADR vor T41 (REQ-002 K6-8)
+- [ ] T0c: Abhängigkeiten eintragen und Lockfiles aktualisieren: Backend `postgresql`, `flyway-core`, `flyway-database-postgresql`, `ktor-server-auth`, Test `embedded-postgres` mit `embedded-postgres-binaries-bom`; App `flutter_secure_storage`, `local_auth`, `crypto` (direkt). `make setup`, `make lint` grün (REQ-001, REQ-002, REQ-003, REQ-019)
+- [ ] T0d: Liste der SEPA-Länder und ihrer Vorwahlen aus der aktuellen EPC-Liste (EPC409-09) ableiten, Quelle und Stand notieren; als Testdaten für T22 und Konstante für T28 (REQ-001 K9)
+- [ ] T0e: Signaturen aus `design.md` (Schnittstellen und Verträge) als Stummel mit `TODO()` bzw. `UnimplementedError` anlegen, damit Tests kompilieren und aus dem richtigen Grund fehlschlagen (alle)
+
+## 1. Tests (rot)
+
+### Vertrag
+- [ ] T1: `vertraege/konto.json` mit einem Beispiel je Zeile der API-Tabelle (Anfrage, Status, Antwort) inkl. aller Fehlercodes (REQ-001, REQ-002, REQ-003, REQ-019)
+- [ ] T2: Backend-Vertragstest: jede Route liefert für das Beispiel Status und Struktur aus `vertraege/konto.json` (gegen echte Ktor-Anwendung und eingebettetes PostgreSQL) (REQ-001, REQ-003, REQ-019)
+- [ ] T3: App-Vertragstest: `HttpKontoApi` gegen lokalen `HttpServer` mit den Beispielen; sendet die Beispiel-Anfragen, liest jede Antwort in den richtigen `Ergebnis`-Fall; `SocketException` und Zeitüberschreitung → `KeineVerbindung`; 401 → `NichtGebunden` (REQ-001 K26, REQ-002 K12, REQ-003 K12, REQ-019 K10)
+- [ ] T4: Vertragstest `Nachrichtenversand`: Anbieter-Implementierung gegen Stub-Server (dokumentierte Anfrage, Erfolg, Ablehnung, Zeitüberschreitung → `VersandFehler`) und dieselbe Reihe gegen die aufzeichnende Attrappe; erst nach E2, bis dahin nur Attrappe (REQ-001 K1, K26)
+- [ ] T5: Migrationstest: Flyway läuft auf leerem PostgreSQL; Unique-Constraints auf `konto.email`, `konto.mobilnummer`, `konto.geraet_token_hash`; Check auf `code.fehlversuche` (REQ-001 K4, REQ-019 K3)
+
+### Integration und Akzeptanz (Backend, API gegen echte Anwendung)
+- [ ] T6: Registrierung: gültige Angaben → je ein Code an E-Mail und SMS (Attrappe); beide Codes → Abschluss → Konto mit Token; ungültige E-Mail, Nummer, Nicht-SEPA, leere Namen, fehlende Bestätigungen → 422 mit Feld und Grund, nichts versendet (REQ-001 K1, K3, K5, K7-12)
+- [ ] T7: Codes: falsch → verbleibende Versuche; fünfmal falsch → `zu_viele_versuche`, auch richtiger Code abgelehnt; 10 min 0 s angenommen, 10 min 1 s abgelehnt (feste `Clock`); neuer Code macht alten ungültig (REQ-001 K13-16, REQ-019 K7)
+- [ ] T8: Versandgrenzen: zweiter Code nach 59 s → 429 `frist`, nach 60 s erlaubt; sechste Nachricht in 60 min → 429 `limit` mit `wartenBis`; Anmelde-Hinweis zählt mit; Sperr-Link-Anforderungen gleich; Benachrichtigungen zählen nicht (REQ-001 K17, K18, REQ-003 K11, REQ-019 K8)
+- [ ] T9: E-Mail schon vergeben → gleiche Antwort wie neu, Anmelde-Hinweis statt Code; Mobilnummer vergeben → erst nach richtigem SMS-Code 409, kein Konto (REQ-001 K23, K24)
+- [ ] T10: Nebenläufigkeit: 20 parallele Abschlüsse mit derselben E-Mail bzw. Nummer → genau ein Konto; parallele falsche Code-Eingaben → Zähler nie über 5; parallele Versandanfragen → höchstens eine erlaubt (REQ-001 K14, K17, K25)
+- [ ] T11: Versandfehler → 503 mit Kanal, Vorgang bleibt, erneuter Versuch sendet nur fehlenden Kanal; Vorgang nach 24 h → 404 und Aufräumjob löscht ihn (REQ-001 K26, K27, REQ-019 K10)
+- [ ] T12: Anmeldung: bekannte E-Mail → Codes an E-Mail und Nummer des Kontos; unbekannte → gleiche Antwort, nichts versendet, Code-Eingaben verhalten sich gleich; Abschluss → neues Token, altes Token 401, eine E-Mail mit Sperr-Link und Hinweis auf Sperre des alten Geräts; zwei parallele Abschlüsse → genau ein Token gültig (REQ-019 K1-6, K9, REQ-003 K4, K7)
+- [ ] T13: Gerät: `GET /v1/konto` mit Token → Kontodaten, ohne/fremdes Token → 401; `DELETE /v1/geraet` → danach 401; `POST /v1/geraet/sperre` → danach 401 und Sperr-Benachrichtigung (REQ-003 K1, K6, K7, K12, K13, REQ-002 K10)
+- [ ] T14: Sperr-Link: Anforderung für bekannte E-Mail → Link versendet; unbekannte → gleiche Antwort, nichts versendet; GET zeigt Knopf und sperrt nicht; POST sperrt, Bestätigungsseite, Benachrichtigung; zweiter POST → "bereits verwendet"; nach 30 min 1 s → "abgelaufen" mit Formular; zwei parallele POST → genau eine Sperre; Sicherheits-Kopfzeilen gesetzt (REQ-003 K2, K3, K5, K7-10)
+- [ ] T15: Sperre während laufender Aktion: Anfrage nach der Sperre mit altem Token → 401, auch wenn eine Anfrage desselben Tokens gerade läuft (REQ-003 K13)
+
+### Integration und Akzeptanz (App, Widget-Tests mit `KontoApi`- und `Biometrie`-Attrappe, `FlutterSecureStorage.setMockInitialValues`)
+- [ ] T16: Registrierung: Formular mit Hinweis "wie bei deinem Girokonto", Feldfehler mit Grund ohne API-Aufruf, Pflicht-Häkchen, Codes eingeben mit verbleibenden Versuchen, neuen Code anfordern mit Wartezeit bzw. Uhrzeit, PIN zweimal, Abweichung → neu festlegen, Erfolg → Startseite; keine Verbindung → Meldung, Eingaben bleiben, erneut versuchen; Mobilnummer/Konto vergeben → Verweis auf Anmeldung (REQ-001 K1-3, K5-24, K26)
+- [ ] T17: Entsperren: Start mit Token → Entsperrseite ohne Kontodaten im Widget-Baum; Biometrie an → zuerst Biometrie; Abbruch/Fehlschlag → PIN; `merkmaleGeaendert` → Biometrie aus, PIN mit Hinweis; falsche PIN → verbleibende Versuche; fünfte → Selbstsperre, Anmeldeseite; Hintergrund 5 min 0 s → weiter, 5 min 1 s → Entsperren; Biometrie einschalten verlangt PIN (REQ-002 K1-11)
+- [ ] T18: Ohne Netz: Entsperren klappt, zuletzt geladene Kontodaten mit Hinweis; Abmelden ohne Netz → Meldung, nicht erledigt, Daten bleiben; Selbstsperre ohne Netz → beim nächsten Start nachgeholt (REQ-002 K10, K12, K13, REQ-003 K14)
+- [ ] T19: Sperren und Anmelden: Abmelden → Daten gelöscht, Willkommensseite; 401 bei beliebiger Aktion → Daten gelöscht, Anmeldeseite mit Hinweis; "Gerät verloren?" → E-Mail eingeben → gleiche Bestätigung; Anmeldung auf neuem Gerät bis zur Startseite (REQ-003 K1, K2, K8, K12, K14, REQ-019 K1, K2, K10)
+- [ ] T20: Barrierefreiheit aller neuen Seiten: `labeledTapTargetGuideline`, `androidTapTargetGuideline`, `textContrastGuideline`; mit `TextScaler.linear(2.0)` keine Überlauf-Ausnahme (Artikel 14; REQ-001, REQ-002, REQ-003, REQ-019)
+
+### Eigenschaften (`design.md`, Test-Eigenschaften)
+- [ ] T21: App (`kiri_check`): Eigenschaften 1 (inkl. vollständiger Zählung 999 980), 2, 8, 9 (REQ-001 K3, K10, K19-21, REQ-002 K2, K3, K9-11)
+- [ ] T22: Backend (`kotest-property`): Eigenschaften 2, 3, 4, 5, 6, 7 (REQ-001 K3, K4, K8-10, K13-15, K17, K18, REQ-003 K5, K9)
+- [ ] T23: Backend gegen eingebettetes PostgreSQL: Eigenschaften 10, 11, 12, 13 (REQ-001 K25, REQ-003 K6, K8, K13, REQ-019 K3, K4, K6, K9, Artikel 13)
+
+### Unit (Fehlerfälle und Grenzwerte)
+- [ ] T24: App: PBKDF2-HMAC-SHA256 gegen veröffentlichte Testvektoren; PIN-Prüfwert mit falschem Format → Daten löschen; geschützter Speicher wirft → Willkommensseite mit Hinweis (REQ-002 K9, REQ-003 K12)
+- [ ] T25: Backend: Konfiguration ohne Pflichtvariable → Fehlermeldung nennt Variable, nicht Wert; ungültiges JSON → 400 ohne Echo; Datenbank weg → 503; Sperrlink-Token mit ungültigem Format → Seite "ungültig" ohne Echo; Namen mit 100/101 Zeichen (nach E6) (REQ-001 K8, K10, REQ-003 K3)
+
+## 2. Umsetzung (grün)
+Backend:
+- [ ] T26: `Abhaengigkeiten`, Konfiguration aus Umgebung, `Main.kt`, `HealthAcceptanceTest` auf eingebettetes PostgreSQL umstellen (alle)
+- [ ] T27: Migration `V1__konto.sql`, Flyway beim Start (REQ-001 K4, REQ-019 K3)
+- [ ] T28: `Eingaben` (Namen, E-Mail, Mobilnummer mit SEPA-Liste) (REQ-001 K3, K8-10)
+- [ ] T29: `pruefeVersand` und Reservierung unter Advisory-Lock (REQ-001 K17, K18)
+- [ ] T30: Codes: erzeugen, HMAC, ersetzen, prüfen mit atomarem Zähler und Alter (REQ-001 K13-16)
+- [ ] T31: `Nachrichtenversand`, Nachrichtentexte, aufzeichnende Attrappe; Anbieter-Implementierung nach E2 (REQ-001 K1, K23, REQ-003 K2, K7, REQ-019 K5)
+- [ ] T32: Routen Registrierung, Codes, Bestätigung, Abschluss inkl. K23, K24, K25, Mindestantwortzeit (REQ-001 K1, K5, K7, K23-26)
+- [ ] T33: Routen Anmeldung inkl. Platzhaltercodes, Binden unter `FOR UPDATE`, Benachrichtigung (REQ-019 K1-10, REQ-003 K4, K7)
+- [ ] T34: `Authentication` (bearer) mit Nachschlagen pro Anfrage; `GET /v1/konto`, `DELETE /v1/geraet`, `POST /v1/geraet/sperre` (REQ-003 K1, K6, K7, K12, K13, REQ-002 K10)
+- [ ] T35: Sperr-Links: Anforderung, Sperrseite GET/POST mit Kopfzeilen (REQ-003 K2, K3, K5, K8-11)
+- [ ] T36: Aufräumjob (REQ-001 K27)
+
+App:
+- [ ] T37: `eingaben.dart`, `pin_hash.dart` (REQ-001 K3, K8-10, K19-21)
+- [ ] T38: `KontoApi`, `HttpKontoApi`, `Ergebnis` (REQ-001 K26, REQ-019 K10)
+- [ ] T39: `Geraetespeicher` (REQ-002 K11, K12, REQ-003 K1)
+- [ ] T40: `Sitzung`: Zustände, PIN-Prüfung, Zähler, Selbstsperre, 5-Minuten-Regel, 401-Behandlung (REQ-002 K1-3, K9-13, REQ-003 K12)
+- [ ] T41: `Biometrie` und `PlattformBiometrie` nach Ergebnis von T0b (REQ-002 K5-8)
+- [ ] T42: Seiten Willkommen, Registrierung, Codes, PIN festlegen (REQ-001)
+- [ ] T43: Seiten Entsperren, Start, Einstellungen (REQ-002, REQ-003 K1)
+- [ ] T44: Seiten Anmelden, Gerät verloren (REQ-019, REQ-003 K2, K8, K14)
+- [ ] T45: `app.dart` verdrahten; `DIGIRO_API_URL` per `--dart-define` (alle)
+- [ ] T46: Nativ: `MainActivity` als `FlutterFragmentActivity` mit `FLAG_SECURE`; iOS `SceneDelegate` mit deckender Ansicht, `NSFaceIDUsageDescription` (REQ-002 K4, K6)
+
+## 3. Abschluss
+- [ ] T47: Manuelle Prüfung nach `design.md` (Tabelle "Nicht automatisierbar"): Android-Gerät oder Emulator und iOS-Gerät; Ergebnis im PR (REQ-002 K4, K6-8, REQ-003 K3, Artikel 14)
+- [ ] Status von REQ-001, REQ-002, REQ-003, REQ-019 in `spec.md` auf `active`, Änderungshistorie ergänzt
+- [ ] `make check` grün
