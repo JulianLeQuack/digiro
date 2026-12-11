@@ -1,0 +1,78 @@
+plugins {
+    kotlin("jvm") version "2.5.0"
+    kotlin("plugin.serialization") version "2.5.0"
+    id("io.ktor.plugin") version "3.6.2"
+    id("org.jlleitschuh.gradle.ktlint") version "15.0.1"
+    id("org.jetbrains.kotlinx.kover") version "0.9.11"
+}
+
+group = "eu.digiro"
+version = "0.1.0"
+
+application {
+    mainClass.set("eu.digiro.backend.MainKt")
+}
+
+kotlin {
+    jvmToolchain(21)
+    compilerOptions {
+        allWarningsAsErrors.set(true)
+    }
+}
+
+// Lockfiles für reproduzierbare Builds und den OSV-Scanner.
+dependencyLocking {
+    lockAllConfigurations()
+}
+
+val ktorVersion = "3.6.2"
+val kotestVersion = "6.2.7"
+
+dependencies {
+    implementation("io.ktor:ktor-server-core:$ktorVersion")
+    implementation("io.ktor:ktor-server-netty:$ktorVersion")
+    implementation("io.ktor:ktor-server-content-negotiation:$ktorVersion")
+    implementation("io.ktor:ktor-serialization-kotlinx-json:$ktorVersion")
+    implementation("ch.qos.logback:logback-classic:1.6.8")
+
+    testImplementation("io.ktor:ktor-server-test-host:$ktorVersion")
+    testImplementation("io.kotest:kotest-runner-junit5:$kotestVersion")
+    testImplementation("io.kotest:kotest-property:$kotestVersion")
+}
+
+tasks.withType<Test>().configureEach {
+    useJUnitPlatform()
+}
+
+// Unit- und Eigenschaftstests: alles außer dem Paket "acceptance".
+tasks.test {
+    filter { excludeTestsMatching("eu.digiro.backend.acceptance.*") }
+}
+
+// Akzeptanztests: API-Szenarien aus den Specs gegen die echte Ktor-Anwendung.
+val acceptanceTest by tasks.registering(Test::class) {
+    description = "Runs API acceptance tests."
+    group = "verification"
+    testClassesDirs =
+        sourceSets.test
+            .get()
+            .output.classesDirs
+    classpath = sourceSets.test.get().runtimeClasspath
+    filter { includeTestsMatching("eu.digiro.backend.acceptance.*") }
+}
+
+kover {
+    reports {
+        filters {
+            excludes {
+                // reiner Einstiegspunkt ohne Logik
+                classes("eu.digiro.backend.MainKt")
+            }
+        }
+        verify {
+            rule {
+                minBound(80)
+            }
+        }
+    }
+}

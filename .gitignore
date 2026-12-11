@@ -1,0 +1,18 @@
+# Stack-unabhängige Basis. Beim Einrichten um die Einträge des Stacks ergänzen.
+__pycache__/
+*.pyc
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+.DS_Store
+
+# Backend (Gradle, Kotlin)
+backend/build/
+backend/.gradle/
+backend/.kotlin/
+
+# IDE
+.idea/
+*.iml

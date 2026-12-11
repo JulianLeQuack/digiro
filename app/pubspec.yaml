@@ -1,0 +1,21 @@
+name: digiro
+description: "Digiro: Open-Source-App für digitale Zahlungen in Europa."
+publish_to: 'none'
+version: 0.1.0+1
+
+environment:
+  sdk: ^3.14.3
+
+dependencies:
+  flutter:
+    sdk: flutter
+  material_ui: ^1.1.0
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  kiri_check: ^1.4.0
+  very_good_analysis: ^11.1.0
+
+flutter:
+  uses-material-design: true
