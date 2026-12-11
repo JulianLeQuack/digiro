@@ -1,6 +1,6 @@
 # 0003: PostgreSQL ab dem ersten Feature, Tests gegen eingebettetes PostgreSQL
 
-- Status: vorgeschlagen
+- Status: akzeptiert
 - Datum: 2026-12-11
 - Betrifft: REQ-001, REQ-002, REQ-003, REQ-019 (später alle Features mit Daten)
 

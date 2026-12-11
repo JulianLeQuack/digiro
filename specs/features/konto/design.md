@@ -26,7 +26,7 @@ Die App-PIN verlässt das Gerät nie. Sie wird lokal geprüft (Hash im geschütz
 3. Sind beide Kanäle bestätigt, lässt die App die PIN zweimal eingeben (REQ-001 K5, K6, K22), dann ruft sie den Abschluss auf. Das Backend legt das Konto an (Registrierung) bzw. ersetzt das Geräte-Token (Anmeldung, sperrt damit das alte Gerät) und gibt das neue Token zurück. Bei der Anmeldung geht danach eine Benachrichtigung mit Sperr-Link an die E-Mail-Adresse des Kontos (REQ-019 K5); war vorher ein Gerät gebunden, steht in derselben E-Mail, dass es gesperrt wurde (REQ-003 K7). Eine E-Mail statt zwei.
 4. App speichert Token, PIN-Hash und Kontodaten im geschützten Speicher.
 
-**Sperr-Link (REQ-003).** "Gerät verloren?" schickt `POST /v1/sperrlinks`. Antwort ist immer gleich (K8). Die E-Mail enthält `https://<öffentliche URL>/sperren?t=<Token>`. `GET /sperren` zeigt eine HTML-Seite mit einem Knopf "Gerät jetzt sperren"; erst `POST /sperren` sperrt. Grund: Virenscanner von E-Mail-Diensten rufen Links automatisch ab und würden sonst Links verbrauchen und das gerade neu gebundene Gerät sperren (siehe offene Entscheidung E5).
+**Sperr-Link (REQ-003).** "Gerät verloren?" schickt `POST /v1/sperrlinks`. Antwort ist immer gleich (K8). Die E-Mail enthält `https://<öffentliche URL>/sperren?t=<Token>`. `GET /sperren` zeigt eine HTML-Seite mit einem Knopf "Gerät jetzt sperren"; erst `POST /sperren` sperrt. Grund: Virenscanner von E-Mail-Diensten rufen Links automatisch ab und würden sonst Links verbrauchen und das gerade neu gebundene Gerät sperren (Entscheidung E5, REQ-003 K3).
 
 **Versandgrenzen (REQ-001 K17, K18; REQ-003 K11; REQ-019 K8).** Je Empfänger (HMAC der normalisierten Adresse bzw. Nummer) werden Versandzeitpunkte gespeichert. Vor jedem Versand reserviert das Backend in einer kurzen Transaktion unter `pg_advisory_xact_lock` einen Platz, versendet außerhalb der Transaktion und löscht die Reservierung, falls der Versand scheitert. Gezählt werden Codes, Anmelde-Hinweise und angeforderte Sperr-Links. Benachrichtigungen, die das System selbst auslöst (neue Gerätebindung, Sperre), zählen nicht und werden nie zurückgehalten, sonst käme die Sicherheits-E-Mail direkt nach einer Anmeldung wegen der 60-Sekunden-Regel nicht an.
 
@@ -135,12 +135,13 @@ abstract class Biometrie {
 ### PostgreSQL (`V1__konto.sql`)
 | Tabelle | Spalten | Regeln |
 |---|---|---|
-| `konto` | `id uuid pk`, `vorname text`, `nachname text`, `email text unique`, `mobilnummer text unique`, `geraet_token_hash bytea unique null`, `gebunden_am timestamptz null`, `angelegt_am timestamptz` | `email` klein geschrieben und getrimmt; `mobilnummer` in E.164. Eindeutigkeit per Constraint (K4, K25). Ein Token-Feld = höchstens ein Gerät (019 K3). |
-| `vorgang` | `id uuid pk` (zufällig, UUIDv4), `art text check in ('registrierung','anmeldung')`, `konto_id uuid null fk on delete cascade`, `vorname`, `nachname`, `email`, `mobilnummer` (alle null bei Anmeldung), `email_bestaetigt bool`, `sms_bestaetigt bool`, `erstellt_am` | älter als 24 h = unbekannt und wird gelöscht (K27) |
+| `konto` | `id uuid pk`, `vorname text`, `nachname text`, `email text unique`, `mobilnummer text unique`, `geraet_token_hash bytea unique null`, `gebunden_am timestamptz null`, `angelegt_am timestamptz`, `zustimmung_am timestamptz`, `nutzungsbedingungen_version text`, `datenschutz_version text` | `email` klein geschrieben und getrimmt; `mobilnummer` in E.164. Eindeutigkeit per Constraint (K4, K25). Ein Token-Feld = höchstens ein Gerät (019 K3). Zustimmung: Zeitpunkt der Registrierung (`vorgang.erstellt_am`) und die bei Registrierung gültigen Versionen (001 K29). |
+| `vorgang` | `id uuid pk` (zufällig, UUIDv4), `art text check in ('registrierung','anmeldung')`, `konto_id uuid null fk on delete cascade`, `vorname`, `nachname`, `email`, `mobilnummer` (alle null bei Anmeldung), `email_bestaetigt bool`, `sms_bestaetigt bool`, `nutzungsbedingungen_version text null`, `datenschutz_version text null`, `erstellt_am` | älter als 24 h = unbekannt und wird gelöscht (K27) |
 | `code` | `empfaenger_hash bytea pk`, `vorgang_id uuid fk on delete cascade`, `kanal text`, `code_hash bytea`, `erstellt_am`, `fehlversuche int check (fehlversuche between 0 and 5)` | ein gültiger Code je Empfänger; neuer Code ersetzt den alten (K16) |
 | `versand` | `empfaenger_hash bytea`, `gesendet_am timestamptz`, Index auf beiden | Einträge älter als 60 min werden gelöscht |
 | `sperrlink` | `token_hash bytea pk`, `konto_id uuid fk on delete cascade`, `erstellt_am`, `benutzt_am null` | gültig bis `erstellt_am + 30 min`, einmal (003 K5); nach Ablauf gelöscht |
 
+- Versionen der Nutzungsbedingungen und des Datenschutzhinweises kommen aus der Konfiguration (`DIGIRO_NUTZUNGSBEDINGUNGEN_VERSION`, `DIGIRO_DATENSCHUTZ_VERSION`) und werden beim Anlegen des Vorgangs festgehalten, damit ein Versionswechsel während einer laufenden Registrierung den Nachweis nicht verfälscht. Die Texte selbst fehlen noch und sind vor dem Livegang nötig.
 - `empfaenger_hash`, `code_hash` = HMAC-SHA256 mit dem Server-Schlüssel `DIGIRO_HMAC_SCHLUESSEL` (mindestens 32 Byte, Base64). Bei der Anmeldung ohne Konto ist der SMS-Empfänger `HMAC("sms-ohne-konto:" + email)`.
 - `geraet_token_hash`, `sperrlink.token_hash` = SHA-256 eines 32-Byte-Zufallswerts (`SecureRandom`); das Token selbst wird nur einmal ausgegeben (Base64url).
 - Code: 6 Ziffern aus `SecureRandom`, Vergleich über `MessageDigest.isEqual` der HMACs.
@@ -268,18 +269,17 @@ Backend mit `kotest-property`, App mit `kiri_check`.
 ## Abweichungen
 - Art. 7, Schnittstelle `Nachrichtenversand` mit nur einer echten Implementierung: Der Anbieter ist in Tests nicht verfügbar und kostet pro Nachricht; Art. 6 verlangt dafür eine Attrappe mit Vertragstest. Begründung wie ADR 0002, festgehalten in ADR 0004. Verworfen: Anbieter direkt aus der Ablauflogik aufrufen (nicht testbar ohne echte SMS).
 - Art. 7, Schnittstellen `KontoApi` und `Biometrie` in der App: Widget-Tests können weder das Backend noch die Biometrie der Plattform erreichen. Verworfen: `HttpOverrides` in allen Widget-Tests (koppelt jeden Akzeptanztest an HTTP-Details).
-- Art. 1, zwei Präzisierungen, die die Spec noch nicht nennt: Bestätigungsknopf auf der Sperrseite (E5) und Längen- und Zeichengrenze für Namen (E6). Beide brauchen vor der Umsetzung ein Kriterium in `spec.md` (Größe S, im selben PR) oder ein Nein des Nutzers.
 
-## Offene Entscheidungen für den Nutzer
-| Nr. | Frage | Vorschlag |
+## Entscheidungen des Nutzers (2026-12-11)
+| Nr. | Frage | Entscheidung |
 |---|---|---|
-| E1 | Datenbank jetzt oder zuerst im Speicher? | PostgreSQL jetzt (ADR 0003). Im Speicher verlöre jeder Neustart alle Konten, und Eindeutigkeit und Nebenläufigkeit müssten zweimal gebaut werden. |
-| E2 | Versandanbieter für E-Mail und SMS (Verarbeitung in der EU, AV-Vertrag) | ein Anbieter für beides, Kandidat Brevo (Frankreich); Alternative getrennt: Scaleway Transactional Email (Frankreich) und seven.io (Deutschland). Vor der Wahl Serverstandort und AV-Vertrag prüfen (ADR 0004). |
-| E3 | Wo laufen Backend und Datenbank? | Hoster mit Rechenzentrum und Sitz in der EU, verwaltetes PostgreSQL 18; Entscheidung erst vor dem ersten Deployment nötig, nicht für die Umsetzung. |
-| E4 | Mobilnummer ohne Bibliothek prüfen (nur Format und SEPA-Vorwahl) oder mit libphonenumber (erkennt Festnetz und falsche Längen je Land)? | ohne Bibliothek; ungültige Nummern scheitern beim SMS-Versand und werden nach K26 gemeldet. |
-| E5 | Sperr-Link: Sperre erst nach Knopfdruck auf der geöffneten Seite? | ja; REQ-003 K3 ändern in "WENN eine Person einen gültigen Sperr-Link öffnet und die Sperre bestätigt, …". |
-| E6 | Namen: höchstens 100 Zeichen, andere Zeichen als in K3 (z. B. Ziffern) ablehnen? | ja; neues Kriterium REQ-001 K28 "FALLS Vor- oder Nachname länger als 100 Zeichen ist oder andere Zeichen als Buchstaben, Akzente, Bindestriche, Apostrophe und Leerzeichen enthält, DANN SOLL das System das Feld markieren und den Grund nennen." |
-| E7 | Restrisiko: Versandfehler bei der Anmeldung (REQ-019 K10) verrät, dass ein Konto existiert. | hinnehmen; tritt nur bei Ausfall des Anbieters auf. |
-| E8 | Sicherheits-Benachrichtigungen (neue Bindung, Sperre) ohne Wiederholung bei Versandfehler? | ja für die erste Version, Fehler wird geloggt; ein Postausgang mit Wiederholung kommt, wenn der Betrieb es zeigt. |
-| E9 | `FLAG_SECURE` verhindert auf Android auch Bildschirmfotos der ganzen App (später z. B. vom QR-Code, REQ-010). | hinnehmen; bei REQ-010 neu bewerten. |
-| E10 | Zeitpunkt und Version der Zustimmung zu Nutzungsbedingungen und Datenschutzhinweis speichern? | ja, als Nachweis; braucht ein Kriterium in REQ-001 und die Texte selbst (liegen noch nicht vor, nötig vor dem Livegang). Bis zur Entscheidung wird nichts gespeichert. |
+| E1 | Datenbank jetzt oder zuerst im Speicher? | PostgreSQL jetzt (ADR 0003). |
+| E2 | Versandweg für E-Mail und SMS | offen: Der Nutzer erwägt einen eigenen Mailserver im Docker-Container. Bis zur Entscheidung läuft alles mit der Attrappe hinter `Nachrichtenversand` (ADR 0004); die Umsetzung ist davon nicht blockiert, nur T33 (echte Implementierung). |
+| E3 | Wo laufen Backend und Datenbank? | später Hetzner; vorerst Deployment auf einem Ubuntu-Server in Docker, langfristig Kubernetes. Nicht Teil dieses Features. |
+| E4 | Mobilnummer ohne Bibliothek prüfen | ja, nur Format und SEPA-Vorwahl. |
+| E5 | Sperr-Link erst nach Knopfdruck | ja, REQ-003 K3 präzisiert. |
+| E6 | Namen höchstens 100 Zeichen, nur erlaubte Zeichen | ja, REQ-001 K28. |
+| E7 | Restrisiko Versandfehler bei Anmeldung verrät Konto | hingenommen. |
+| E8 | Sicherheits-Benachrichtigungen ohne Wiederholung | ja für die erste Version. |
+| E9 | `FLAG_SECURE` in der ganzen App | hingenommen, bei REQ-010 neu bewerten. |
+| E10 | Zustimmung mit Zeitpunkt und Version speichern | ja, REQ-001 K29. |

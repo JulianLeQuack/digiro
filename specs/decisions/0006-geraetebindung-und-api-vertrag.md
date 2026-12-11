@@ -1,6 +1,6 @@
 # 0006: Geräte-Token statt Sitzungen, gemeinsame Vertragsbeispiele für App und Backend
 
-- Status: vorgeschlagen
+- Status: akzeptiert
 - Datum: 2026-12-11
 - Betrifft: REQ-001, REQ-002, REQ-003, REQ-019 (und jede spätere Anfrage der App)
 

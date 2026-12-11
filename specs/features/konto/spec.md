@@ -57,6 +57,8 @@ Akzeptanzkriterien:
 25. FALLS dieselbe E-Mail-Adresse oder Mobilnummer gleichzeitig in zwei Registrierungen bestätigt wird, DANN SOLL das System höchstens ein Konto anlegen.
 26. FALLS keine Verbindung besteht oder ein Code nicht versendet werden kann, DANN SOLL das System das verständlich melden, die Eingaben erhalten und einen erneuten Versuch anbieten.
 27. FALLS eine Registrierung nicht innerhalb von 24 Stunden abgeschlossen wird, DANN SOLL das System die bis dahin erhobenen Angaben löschen.
+28. FALLS Vor- oder Nachname länger als 100 Zeichen ist oder andere Zeichen als Buchstaben, Akzente, Bindestriche, Apostrophe und Leerzeichen enthält, DANN SOLL das System das Feld markieren und den Grund nennen.
+29. WENN das System ein Konto anlegt, DANN SOLL es Zeitpunkt und Version der Nutzungsbedingungen und des Datenschutzhinweises speichern, denen die Person zugestimmt hat.
 
 ### REQ-002: Entsperren auf dem gebundenen Gerät
 Status: approved
@@ -88,7 +90,7 @@ Annahme: Für Sperr-Links gelten dieselben Versandgrenzen wie für Codes (REQ-00
 Akzeptanzkriterien:
 1. WENN ein Nutzer sich auf seinem Gerät abmeldet, DANN SOLL das System die Bindung dieses Geräts lösen und alle Kontodaten von diesem Gerät entfernen.
 2. WENN eine Person auf der Anmeldeseite der App "Gerät verloren?" wählt und eine E-Mail-Adresse eingibt, DANN SOLL das System einen Sperr-Link an diese Adresse senden.
-3. WENN ein gültiger Sperr-Link geöffnet wird, DANN SOLL das System das gebundene Gerät des Kontos sperren und die Sperre bestätigen.
+3. WENN eine Person einen gültigen Sperr-Link öffnet und die Sperre bestätigt, DANN SOLL das System das gebundene Gerät des Kontos sperren und die Sperre bestätigen.
 4. Das System SOLL in jede Benachrichtigung über eine neue Gerätebindung (REQ-019) einen Sperr-Link aufnehmen.
 5. Das System SOLL jeden Sperr-Link nur einmal und nur 30 Minuten lang gelten lassen.
 6. WENN ein Gerät gesperrt wird, DANN SOLL das System alle Zugriffe dieses Geräts sofort ungültig machen.
@@ -150,3 +152,4 @@ Keine. Festlegungen vom 2026-12-11 (Vorschläge vom Nutzer bestätigt):
 | 2026-12-11 | Entwurf beim Einrichten | alle | – |
 | 2026-12-11 | Überarbeitet (EARS, Fehlerfälle, Grenzwerte); REQ-019 Anmeldung auf neuem Gerät ergänzt; offene Fragen F1 bis F6 | REQ-001, REQ-002, REQ-003, REQ-019 | – |
 | 2026-12-11 | Geklärt: F1 bis F6 und Annahmen nach Vorschlag übernommen; ein Gerät pro Konto, Geräteliste entfällt, Sperr-Link per E-Mail; Status approved | REQ-001, REQ-002, REQ-003, REQ-019 | – |
+| 2026-12-11 | Design-Entscheidungen E5, E6, E10: Sperre erst nach Bestätigung, Grenzen für Namen, Nachweis der Zustimmung | REQ-001, REQ-003 | – |

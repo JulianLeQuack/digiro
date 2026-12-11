@@ -1,6 +1,6 @@
 # 0005: Geschützter Speicher und Biometrie in der App, App-PIN nur auf dem Gerät
 
-- Status: vorgeschlagen
+- Status: akzeptiert
 - Datum: 2026-12-11
 - Betrifft: REQ-001, REQ-002, REQ-003, REQ-019 (und REQ-016, noch `draft`)
 

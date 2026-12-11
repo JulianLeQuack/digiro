@@ -5,8 +5,8 @@ Reihenfolge ist verbindlich. Jede Aufgabe ist klein genug für einen Commit und 
 Testorte (CLAUDE.md): App-Unit-, Eigenschafts- und Widget-Tests in `app/test/unit/` (nur dort misst `make test` die Coverage, deshalb liegen die Widget-Tests der einzelnen Seiten hier), App-Szenarien in `app/test/acceptance/`, Backend-Unit- und Integrationstests in `backend/src/test/kotlin/eu/digiro/backend/`, Backend-Szenarien in `backend/src/test/kotlin/eu/digiro/backend/acceptance/`. Jeder Testname nennt die REQ-ID.
 
 ## 0. Vorbereitung (blockiert alles Weitere)
-- [ ] T0a: Nutzer entscheidet E1 bis E10 aus `design.md`; ADR 0003 bis 0006 auf `akzeptiert` (oder Design anpassen). Bei E5, E6, E10 mit Ja: Kriterien in `spec.md` ergänzen (REQ-003 K3 präzisieren, REQ-001 K28, ggf. K29), Änderungshistorie (REQ-001, REQ-003)
-- [ ] T0b: Machbarkeit auf echten Geräten (manuell, Android ab API 28 und iOS): biometrisch geschützter Eintrag mit `flutter_secure_storage` 11.2.0 anlegen, Fingerabdruck/Gesicht neu anlegen, Fehlercode beim Lesen notieren; Abbruch und Fehlschlag unterscheiden. Ergebnis in ADR 0005 festhalten; wird nicht ungültig → neues ADR vor T41 (REQ-002 K6-8)
+- [x] T0a: Nutzer hat E1 und E3 bis E10 entschieden (2026-12-11); ADR 0003, 0005, 0006 akzeptiert; REQ-003 K3 präzisiert, REQ-001 K28 und K29 ergänzt. E2 (Versandweg) offen, ADR 0004 bleibt vorgeschlagen; betrifft nur die Anbieter-Implementierung in T4 und T31.
+- [ ] T0b: Machbarkeit auf echten Geräten (manuell durch den Nutzer, Android: Samsung Galaxy S25; iOS offen): biometrisch geschützter Eintrag mit `flutter_secure_storage` 11.2.0 anlegen, Fingerabdruck/Gesicht neu anlegen, Fehlercode beim Lesen notieren; Abbruch und Fehlschlag unterscheiden. Ergebnis in ADR 0005 festhalten; wird nicht ungültig → neues ADR vor T41 (REQ-002 K6-8)
 - [ ] T0c: Abhängigkeiten eintragen und Lockfiles aktualisieren: Backend `postgresql`, `flyway-core`, `flyway-database-postgresql`, `ktor-server-auth`, Test `embedded-postgres` mit `embedded-postgres-binaries-bom`; App `flutter_secure_storage`, `local_auth`, `crypto` (direkt). `make setup`, `make lint` grün (REQ-001, REQ-002, REQ-003, REQ-019)
 - [ ] T0d: Liste der SEPA-Länder und ihrer Vorwahlen aus der aktuellen EPC-Liste (EPC409-09) ableiten, Quelle und Stand notieren; als Testdaten für T22 und Konstante für T28 (REQ-001 K9)
 - [ ] T0e: Signaturen aus `design.md` (Schnittstellen und Verträge) als Stummel mit `TODO()` bzw. `UnimplementedError` anlegen, damit Tests kompilieren und aus dem richtigen Grund fehlschlagen (alle)
@@ -21,7 +21,7 @@ Testorte (CLAUDE.md): App-Unit-, Eigenschafts- und Widget-Tests in `app/test/uni
 - [ ] T5: Migrationstest: Flyway läuft auf leerem PostgreSQL; Unique-Constraints auf `konto.email`, `konto.mobilnummer`, `konto.geraet_token_hash`; Check auf `code.fehlversuche` (REQ-001 K4, REQ-019 K3)
 
 ### Integration und Akzeptanz (Backend, API gegen echte Anwendung)
-- [ ] T6: Registrierung: gültige Angaben → je ein Code an E-Mail und SMS (Attrappe); beide Codes → Abschluss → Konto mit Token; ungültige E-Mail, Nummer, Nicht-SEPA, leere Namen, fehlende Bestätigungen → 422 mit Feld und Grund, nichts versendet (REQ-001 K1, K3, K5, K7-12)
+- [ ] T6: Registrierung: gültige Angaben → je ein Code an E-Mail und SMS (Attrappe); beide Codes → Abschluss → Konto mit Token; ungültige E-Mail, Nummer, Nicht-SEPA, leere Namen, fehlende Bestätigungen, zu lange Namen oder Ziffern im Namen → 422 mit Feld und Grund, nichts versendet; Konto speichert Zeitpunkt und Versionen der Zustimmung (REQ-001 K1, K3, K5, K7-12, K28, K29)
 - [ ] T7: Codes: falsch → verbleibende Versuche; fünfmal falsch → `zu_viele_versuche`, auch richtiger Code abgelehnt; 10 min 0 s angenommen, 10 min 1 s abgelehnt (feste `Clock`); neuer Code macht alten ungültig (REQ-001 K13-16, REQ-019 K7)
 - [ ] T8: Versandgrenzen: zweiter Code nach 59 s → 429 `frist`, nach 60 s erlaubt; sechste Nachricht in 60 min → 429 `limit` mit `wartenBis`; Anmelde-Hinweis zählt mit; Sperr-Link-Anforderungen gleich; Benachrichtigungen zählen nicht (REQ-001 K17, K18, REQ-003 K11, REQ-019 K8)
 - [ ] T9: E-Mail schon vergeben → gleiche Antwort wie neu, Anmelde-Hinweis statt Code; Mobilnummer vergeben → erst nach richtigem SMS-Code 409, kein Konto (REQ-001 K23, K24)
@@ -33,7 +33,7 @@ Testorte (CLAUDE.md): App-Unit-, Eigenschafts- und Widget-Tests in `app/test/uni
 - [ ] T15: Sperre während laufender Aktion: Anfrage nach der Sperre mit altem Token → 401, auch wenn eine Anfrage desselben Tokens gerade läuft (REQ-003 K13)
 
 ### Integration und Akzeptanz (App, Widget-Tests mit `KontoApi`- und `Biometrie`-Attrappe, `FlutterSecureStorage.setMockInitialValues`)
-- [ ] T16: Registrierung: Formular mit Hinweis "wie bei deinem Girokonto", Feldfehler mit Grund ohne API-Aufruf, Pflicht-Häkchen, Codes eingeben mit verbleibenden Versuchen, neuen Code anfordern mit Wartezeit bzw. Uhrzeit, PIN zweimal, Abweichung → neu festlegen, Erfolg → Startseite; keine Verbindung → Meldung, Eingaben bleiben, erneut versuchen; Mobilnummer/Konto vergeben → Verweis auf Anmeldung (REQ-001 K1-3, K5-24, K26)
+- [ ] T16: Registrierung: Formular mit Hinweis "wie bei deinem Girokonto", Feldfehler mit Grund ohne API-Aufruf, Pflicht-Häkchen, Codes eingeben mit verbleibenden Versuchen, neuen Code anfordern mit Wartezeit bzw. Uhrzeit, PIN zweimal, Abweichung → neu festlegen, Erfolg → Startseite; keine Verbindung → Meldung, Eingaben bleiben, erneut versuchen; Mobilnummer/Konto vergeben → Verweis auf Anmeldung (REQ-001 K1-3, K5-24, K26, K28)
 - [ ] T17: Entsperren: Start mit Token → Entsperrseite ohne Kontodaten im Widget-Baum; Biometrie an → zuerst Biometrie; Abbruch/Fehlschlag → PIN; `merkmaleGeaendert` → Biometrie aus, PIN mit Hinweis; falsche PIN → verbleibende Versuche; fünfte → Selbstsperre, Anmeldeseite; Hintergrund 5 min 0 s → weiter, 5 min 1 s → Entsperren; Biometrie einschalten verlangt PIN (REQ-002 K1-11)
 - [ ] T18: Ohne Netz: Entsperren klappt, zuletzt geladene Kontodaten mit Hinweis; Abmelden ohne Netz → Meldung, nicht erledigt, Daten bleiben; Selbstsperre ohne Netz → beim nächsten Start nachgeholt (REQ-002 K10, K12, K13, REQ-003 K14)
 - [ ] T19: Sperren und Anmelden: Abmelden → Daten gelöscht, Willkommensseite; 401 bei beliebiger Aktion → Daten gelöscht, Anmeldeseite mit Hinweis; "Gerät verloren?" → E-Mail eingeben → gleiche Bestätigung; Anmeldung auf neuem Gerät bis zur Startseite (REQ-003 K1, K2, K8, K12, K14, REQ-019 K1, K2, K10)
@@ -52,7 +52,7 @@ Testorte (CLAUDE.md): App-Unit-, Eigenschafts- und Widget-Tests in `app/test/uni
 Backend:
 - [ ] T26: `Abhaengigkeiten`, Konfiguration aus Umgebung, `Main.kt`, `HealthAcceptanceTest` auf eingebettetes PostgreSQL umstellen (alle)
 - [ ] T27: Migration `V1__konto.sql`, Flyway beim Start (REQ-001 K4, REQ-019 K3)
-- [ ] T28: `Eingaben` (Namen, E-Mail, Mobilnummer mit SEPA-Liste) (REQ-001 K3, K8-10)
+- [ ] T28: `Eingaben` (Namen mit Länge und Zeichen, E-Mail, Mobilnummer mit SEPA-Liste) (REQ-001 K3, K8-10, K28)
 - [ ] T29: `pruefeVersand` und Reservierung unter Advisory-Lock (REQ-001 K17, K18)
 - [ ] T30: Codes: erzeugen, HMAC, ersetzen, prüfen mit atomarem Zähler und Alter (REQ-001 K13-16)
 - [ ] T31: `Nachrichtenversand`, Nachrichtentexte, aufzeichnende Attrappe; Anbieter-Implementierung nach E2 (REQ-001 K1, K23, REQ-003 K2, K7, REQ-019 K5)
