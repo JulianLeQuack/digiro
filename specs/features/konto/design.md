@@ -136,6 +136,13 @@ fun pruefeVersand(bisher: List<Instant>, jetzt: Instant): Versandpruefung   // r
 - `SmsApiVersand`: `HttpClient` mit `connectTimeout` und Anfrage-`timeout` = Zeitgrenze; `Konfiguration.ausUmgebung()` akzeptiert nur `https://`-URLs.
 - Texte der Nachrichten (deutsch, nur Text, kein HTML, keine Namen) liegen in `Texte` im Paket `versand`. `toString()` von `Nachricht` gibt Empfänger und Code nicht aus.
 
+### Konfiguration und Präzisierungen aus der Testphase (2026-12-11)
+- `Konfiguration.ausUmgebung(env: Map<String, String> = System.getenv())`. Pflichtvariablen zusätzlich zu den oben genannten: `DIGIRO_DATENBANK_URL` (JDBC-URL), `DIGIRO_DATENBANK_BENUTZER`, `DIGIRO_DATENBANK_PASSWORT`, `DIGIRO_OEFFENTLICHE_URL`. Versandbudget (3 s) und Mindestantwortzeit (3,5 s) sind feste Werte im Code, keine Umgebungsvariablen; Tests setzen kleinere Werte nur über `Abhaengigkeiten`.
+- `DIGIRO_OEFFENTLICHE_URL` ist nur der Hostname (optional mit Port), ohne Schema. Das Backend baut Links immer mit `https://`; ein Wert mit Schema, Pfad oder Leerzeichen bricht den Start mit Meldung ab. So kann kein `http://`-Link entstehen.
+- Aufräumjob: `Aufraeumen.einmal(clock)` ist eine öffentliche Funktion, die die `DELETE`-Anweisungen einmal ausführt; die Coroutine ruft sie alle 10 Minuten auf. Tests rufen `einmal` direkt mit der Test-Uhr auf.
+- Fünfter Fehlversuch: Die Antwort ist `code_falsch` mit `verbleibendeVersuche: 0`; ab dann ist der Code ungültig, und jede weitere Eingabe, auch die richtige, ergibt `zu_viele_versuche` (K13, K14).
+- `GET /v1/rechtstexte` antwortet 503 `rechtstexte_nicht_verfuegbar` nur, wenn die Datenbank nicht erreichbar ist (der Endpunkt prüft die Verbindung nicht eigens; die Fassungen kommen aus der Konfiguration, die beim Start vollständig sein muss). Im Backend ist der Fall damit ein allgemeiner Datenbankfehler; die App behandelt 503 wie "keine Verbindung" mit erneutem Versuch.
+
 ### App-intern
 ```dart
 abstract class KontoApi {
