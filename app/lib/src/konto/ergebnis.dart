@@ -1,4 +1,3 @@
-// Stummel nach specs/features/konto/design.md (T0e); Umsetzung in T39.
 
 /// Ergebnis eines API-Aufrufs: Erfolg, Fehler der API, keine Verbindung oder
 /// Gerät nicht mehr gebunden (401).

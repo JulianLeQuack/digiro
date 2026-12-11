@@ -1,6 +1,5 @@
 import 'package:digiro/src/konto/ergebnis.dart';
 
-// Stummel nach specs/features/konto/design.md (T0e); Umsetzung in T39.
 
 /// Kanal eines Codes.
 enum Kanal {
