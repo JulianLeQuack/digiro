@@ -1,0 +1,804 @@
+{
+  "beschreibung": "Beispiele je Zeile der API-Tabelle aus specs/features/konto/design.md (ADR 0006). Backend und App prüfen ihre Seite dagegen. Platzhalter {vorgangId} im Pfad. Antwort-Struktur: Schlüssel und JSON-Typen müssen übereinstimmen; Werte nur bei fehler, kanal, grund und felder. Fehlt body, wird nur der Status geprüft (Antwort ohne Inhalt oder nicht JSON). 'token: true' = Kopfzeile Authorization: Bearer <geraeteToken>. Offen: wann GET /v1/rechtstexte 503 liefert, nennt das Design nicht; deshalb prüft nur die App dieses Beispiel (nicht_verfuegbar).",
+  "beispiele": [
+    {
+      "name": "rechtstexte_ok",
+      "req": [
+        "REQ-001"
+      ],
+      "anfrage": {
+        "methode": "GET",
+        "pfad": "/v1/rechtstexte"
+      },
+      "antwort": {
+        "status": 200,
+        "body": {
+          "nutzungsbedingungen": {
+            "version": "NB-1",
+            "url": "https://digiro.example/nutzungsbedingungen"
+          },
+          "datenschutz": {
+            "version": "DS-1",
+            "url": "https://digiro.example/datenschutz"
+          }
+        }
+      }
+    },
+    {
+      "name": "rechtstexte_nicht_verfuegbar",
+      "req": [
+        "REQ-001"
+      ],
+      "anfrage": {
+        "methode": "GET",
+        "pfad": "/v1/rechtstexte"
+      },
+      "antwort": {
+        "status": 503,
+        "body": {
+          "fehler": "nicht_verfuegbar"
+        }
+      }
+    },
+    {
+      "name": "registrierung_ok",
+      "req": [
+        "REQ-001"
+      ],
+      "anfrage": {
+        "methode": "POST",
+        "pfad": "/v1/registrierungen",
+        "body": {
+          "vorname": "Anna-Lena",
+          "nachname": "O'Brien",
+          "email": "anna@example.org",
+          "mobilnummer": "+4915112345678",
+          "volljaehrig": true,
+          "zustimmungNutzungsbedingungen": true,
+          "zustimmungDatenschutz": true,
+          "nutzungsbedingungenVersion": "NB-1",
+          "datenschutzVersion": "DS-1"
+        }
+      },
+      "antwort": {
+        "status": 202,
+        "body": {
+          "vorgangId": "7b1e8c1e-0f43-4e57-9b3f-2f6f4d8a9c11"
+        }
+      }
+    },
+    {
+      "name": "registrierung_eingabe_ungueltig",
+      "req": [
+        "REQ-001"
+      ],
+      "anfrage": {
+        "methode": "POST",
+        "pfad": "/v1/registrierungen",
+        "body": {
+          "vorname": "Anna-Lena",
+          "nachname": "O'Brien",
+          "email": "anna@example.org",
+          "mobilnummer": "+4915112345678",
+          "volljaehrig": true,
+          "zustimmungNutzungsbedingungen": true,
+          "zustimmungDatenschutz": true,
+          "nutzungsbedingungenVersion": "NB-1",
+          "datenschutzVersion": "DS-1"
+        }
+      },
+      "antwort": {
+        "status": 422,
+        "body": {
+          "fehler": "eingabe_ungueltig",
+          "felder": {
+            "vorname": "leer",
+            "mobilnummer": "nicht_unterstuetzt"
+          }
+        }
+      }
+    },
+    {
+      "name": "registrierung_zustimmung_veraltet",
+      "req": [
+        "REQ-001"
+      ],
+      "anfrage": {
+        "methode": "POST",
+        "pfad": "/v1/registrierungen",
+        "body": {
+          "vorname": "Anna-Lena",
+          "nachname": "O'Brien",
+          "email": "anna@example.org",
+          "mobilnummer": "+4915112345678",
+          "volljaehrig": true,
+          "zustimmungNutzungsbedingungen": true,
+          "zustimmungDatenschutz": true,
+          "nutzungsbedingungenVersion": "NB-1",
+          "datenschutzVersion": "DS-1"
+        }
+      },
+      "antwort": {
+        "status": 409,
+        "body": {
+          "fehler": "zustimmung_veraltet",
+          "aktuell": {
+            "nutzungsbedingungen": {
+              "version": "NB-1",
+              "url": "https://digiro.example/nutzungsbedingungen"
+            },
+            "datenschutz": {
+              "version": "DS-1",
+              "url": "https://digiro.example/datenschutz"
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "registrierung_warten_frist",
+      "req": [
+        "REQ-001"
+      ],
+      "anfrage": {
+        "methode": "POST",
+        "pfad": "/v1/registrierungen",
+        "body": {
+          "vorname": "Anna-Lena",
+          "nachname": "O'Brien",
+          "email": "anna@example.org",
+          "mobilnummer": "+4915112345678",
+          "volljaehrig": true,
+          "zustimmungNutzungsbedingungen": true,
+          "zustimmungDatenschutz": true,
+          "nutzungsbedingungenVersion": "NB-1",
+          "datenschutzVersion": "DS-1"
+        }
+      },
+      "antwort": {
+        "status": 429,
+        "body": {
+          "fehler": "warten",
+          "kanal": "sms",
+          "grund": "frist",
+          "wartenBis": "2026-12-11T10:01:00Z"
+        }
+      }
+    },
+    {
+      "name": "registrierung_warten_limit",
+      "req": [
+        "REQ-001"
+      ],
+      "anfrage": {
+        "methode": "POST",
+        "pfad": "/v1/registrierungen",
+        "body": {
+          "vorname": "Anna-Lena",
+          "nachname": "O'Brien",
+          "email": "anna@example.org",
+          "mobilnummer": "+4915112345678",
+          "volljaehrig": true,
+          "zustimmungNutzungsbedingungen": true,
+          "zustimmungDatenschutz": true,
+          "nutzungsbedingungenVersion": "NB-1",
+          "datenschutzVersion": "DS-1"
+        }
+      },
+      "antwort": {
+        "status": 429,
+        "body": {
+          "fehler": "warten",
+          "kanal": "email",
+          "grund": "limit",
+          "wartenBis": "2026-12-11T11:00:00Z"
+        }
+      }
+    },
+    {
+      "name": "registrierung_versand_fehlgeschlagen",
+      "req": [
+        "REQ-001"
+      ],
+      "anfrage": {
+        "methode": "POST",
+        "pfad": "/v1/registrierungen",
+        "body": {
+          "vorname": "Anna-Lena",
+          "nachname": "O'Brien",
+          "email": "anna@example.org",
+          "mobilnummer": "+4915112345678",
+          "volljaehrig": true,
+          "zustimmungNutzungsbedingungen": true,
+          "zustimmungDatenschutz": true,
+          "nutzungsbedingungenVersion": "NB-1",
+          "datenschutzVersion": "DS-1"
+        }
+      },
+      "antwort": {
+        "status": 503,
+        "body": {
+          "fehler": "versand_fehlgeschlagen",
+          "kanal": "email",
+          "vorgangId": "7b1e8c1e-0f43-4e57-9b3f-2f6f4d8a9c11"
+        }
+      }
+    },
+    {
+      "name": "anmeldung_ok",
+      "req": [
+        "REQ-019"
+      ],
+      "anfrage": {
+        "methode": "POST",
+        "pfad": "/v1/anmeldungen",
+        "body": {
+          "email": "anna@example.org"
+        }
+      },
+      "antwort": {
+        "status": 202,
+        "body": {
+          "vorgangId": "7b1e8c1e-0f43-4e57-9b3f-2f6f4d8a9c11"
+        }
+      }
+    },
+    {
+      "name": "anmeldung_eingabe_ungueltig",
+      "req": [
+        "REQ-019"
+      ],
+      "anfrage": {
+        "methode": "POST",
+        "pfad": "/v1/anmeldungen",
+        "body": {
+          "email": "anna@example.org"
+        }
+      },
+      "antwort": {
+        "status": 422,
+        "body": {
+          "fehler": "eingabe_ungueltig",
+          "felder": {
+            "email": "ungueltig"
+          }
+        }
+      }
+    },
+    {
+      "name": "anmeldung_warten",
+      "req": [
+        "REQ-019"
+      ],
+      "anfrage": {
+        "methode": "POST",
+        "pfad": "/v1/anmeldungen",
+        "body": {
+          "email": "anna@example.org"
+        }
+      },
+      "antwort": {
+        "status": 429,
+        "body": {
+          "fehler": "warten",
+          "kanal": "email",
+          "grund": "frist",
+          "wartenBis": "2026-12-11T10:01:00Z"
+        }
+      }
+    },
+    {
+      "name": "anmeldung_versand_fehlgeschlagen",
+      "req": [
+        "REQ-019"
+      ],
+      "anfrage": {
+        "methode": "POST",
+        "pfad": "/v1/anmeldungen",
+        "body": {
+          "email": "anna@example.org"
+        }
+      },
+      "antwort": {
+        "status": 503,
+        "body": {
+          "fehler": "versand_fehlgeschlagen",
+          "kanal": "sms",
+          "vorgangId": "7b1e8c1e-0f43-4e57-9b3f-2f6f4d8a9c11"
+        }
+      }
+    },
+    {
+      "name": "code_neu_ok",
+      "req": [
+        "REQ-001"
+      ],
+      "anfrage": {
+        "methode": "POST",
+        "pfad": "/v1/vorgaenge/{vorgangId}/codes",
+        "body": {
+          "kanal": "email"
+        }
+      },
+      "antwort": {
+        "status": 202,
+        "body": {}
+      }
+    },
+    {
+      "name": "code_neu_vorgang_unbekannt",
+      "req": [
+        "REQ-001"
+      ],
+      "anfrage": {
+        "methode": "POST",
+        "pfad": "/v1/vorgaenge/{vorgangId}/codes",
+        "body": {
+          "kanal": "email"
+        }
+      },
+      "antwort": {
+        "status": 404,
+        "body": {
+          "fehler": "vorgang_unbekannt"
+        }
+      }
+    },
+    {
+      "name": "code_neu_warten",
+      "req": [
+        "REQ-001"
+      ],
+      "anfrage": {
+        "methode": "POST",
+        "pfad": "/v1/vorgaenge/{vorgangId}/codes",
+        "body": {
+          "kanal": "email"
+        }
+      },
+      "antwort": {
+        "status": 429,
+        "body": {
+          "fehler": "warten",
+          "kanal": "email",
+          "grund": "frist",
+          "wartenBis": "2026-12-11T10:01:00Z"
+        }
+      }
+    },
+    {
+      "name": "code_neu_versand_fehlgeschlagen",
+      "req": [
+        "REQ-001"
+      ],
+      "anfrage": {
+        "methode": "POST",
+        "pfad": "/v1/vorgaenge/{vorgangId}/codes",
+        "body": {
+          "kanal": "email"
+        }
+      },
+      "antwort": {
+        "status": 503,
+        "body": {
+          "fehler": "versand_fehlgeschlagen",
+          "kanal": "email"
+        }
+      }
+    },
+    {
+      "name": "bestaetigung_ok",
+      "req": [
+        "REQ-001"
+      ],
+      "anfrage": {
+        "methode": "POST",
+        "pfad": "/v1/vorgaenge/{vorgangId}/bestaetigungen",
+        "body": {
+          "kanal": "email",
+          "code": "123456"
+        }
+      },
+      "antwort": {
+        "status": 200,
+        "body": {
+          "emailBestaetigt": true,
+          "smsBestaetigt": false
+        }
+      }
+    },
+    {
+      "name": "bestaetigung_code_falsch",
+      "req": [
+        "REQ-001"
+      ],
+      "anfrage": {
+        "methode": "POST",
+        "pfad": "/v1/vorgaenge/{vorgangId}/bestaetigungen",
+        "body": {
+          "kanal": "email",
+          "code": "123456"
+        }
+      },
+      "antwort": {
+        "status": 400,
+        "body": {
+          "fehler": "code_falsch",
+          "kanal": "email",
+          "verbleibendeVersuche": 4
+        }
+      }
+    },
+    {
+      "name": "bestaetigung_zu_viele_versuche",
+      "req": [
+        "REQ-001"
+      ],
+      "anfrage": {
+        "methode": "POST",
+        "pfad": "/v1/vorgaenge/{vorgangId}/bestaetigungen",
+        "body": {
+          "kanal": "email",
+          "code": "123456"
+        }
+      },
+      "antwort": {
+        "status": 410,
+        "body": {
+          "fehler": "code_ungueltig",
+          "kanal": "email",
+          "grund": "zu_viele_versuche"
+        }
+      }
+    },
+    {
+      "name": "bestaetigung_abgelaufen",
+      "req": [
+        "REQ-001"
+      ],
+      "anfrage": {
+        "methode": "POST",
+        "pfad": "/v1/vorgaenge/{vorgangId}/bestaetigungen",
+        "body": {
+          "kanal": "email",
+          "code": "123456"
+        }
+      },
+      "antwort": {
+        "status": 410,
+        "body": {
+          "fehler": "code_ungueltig",
+          "kanal": "email",
+          "grund": "abgelaufen"
+        }
+      }
+    },
+    {
+      "name": "bestaetigung_mobilnummer_vergeben",
+      "req": [
+        "REQ-001"
+      ],
+      "anfrage": {
+        "methode": "POST",
+        "pfad": "/v1/vorgaenge/{vorgangId}/bestaetigungen",
+        "body": {
+          "kanal": "sms",
+          "code": "123456"
+        }
+      },
+      "antwort": {
+        "status": 409,
+        "body": {
+          "fehler": "mobilnummer_vergeben"
+        }
+      }
+    },
+    {
+      "name": "bestaetigung_vorgang_unbekannt",
+      "req": [
+        "REQ-001"
+      ],
+      "anfrage": {
+        "methode": "POST",
+        "pfad": "/v1/vorgaenge/{vorgangId}/bestaetigungen",
+        "body": {
+          "kanal": "email",
+          "code": "123456"
+        }
+      },
+      "antwort": {
+        "status": 404,
+        "body": {
+          "fehler": "vorgang_unbekannt"
+        }
+      }
+    },
+    {
+      "name": "abschluss_registrierung_ok",
+      "req": [
+        "REQ-001"
+      ],
+      "anfrage": {
+        "methode": "POST",
+        "pfad": "/v1/vorgaenge/{vorgangId}/abschluss",
+        "body": {
+          "nutzungsbedingungenVersion": "NB-1",
+          "datenschutzVersion": "DS-1"
+        }
+      },
+      "antwort": {
+        "status": 201,
+        "body": {
+          "geraeteToken": "Zm9vYmFyZm9vYmFyZm9vYmFyZm9vYmFyZm9vYmFyMTI",
+          "konto": {
+            "vorname": "Anna-Lena",
+            "nachname": "O'Brien",
+            "email": "anna@example.org",
+            "mobilnummer": "+4915112345678"
+          }
+        }
+      }
+    },
+    {
+      "name": "abschluss_anmeldung_ok",
+      "req": [
+        "REQ-019"
+      ],
+      "anfrage": {
+        "methode": "POST",
+        "pfad": "/v1/vorgaenge/{vorgangId}/abschluss",
+        "body": {}
+      },
+      "antwort": {
+        "status": 201,
+        "body": {
+          "geraeteToken": "Zm9vYmFyZm9vYmFyZm9vYmFyZm9vYmFyZm9vYmFyMTI",
+          "konto": {
+            "vorname": "Anna-Lena",
+            "nachname": "O'Brien",
+            "email": "anna@example.org",
+            "mobilnummer": "+4915112345678"
+          }
+        }
+      }
+    },
+    {
+      "name": "abschluss_nicht_bestaetigt",
+      "req": [
+        "REQ-001"
+      ],
+      "anfrage": {
+        "methode": "POST",
+        "pfad": "/v1/vorgaenge/{vorgangId}/abschluss",
+        "body": {}
+      },
+      "antwort": {
+        "status": 409,
+        "body": {
+          "fehler": "nicht_bestaetigt"
+        }
+      }
+    },
+    {
+      "name": "abschluss_konto_existiert",
+      "req": [
+        "REQ-001"
+      ],
+      "anfrage": {
+        "methode": "POST",
+        "pfad": "/v1/vorgaenge/{vorgangId}/abschluss",
+        "body": {
+          "nutzungsbedingungenVersion": "NB-1",
+          "datenschutzVersion": "DS-1"
+        }
+      },
+      "antwort": {
+        "status": 409,
+        "body": {
+          "fehler": "konto_existiert"
+        }
+      }
+    },
+    {
+      "name": "abschluss_zustimmung_veraltet",
+      "req": [
+        "REQ-001"
+      ],
+      "anfrage": {
+        "methode": "POST",
+        "pfad": "/v1/vorgaenge/{vorgangId}/abschluss",
+        "body": {
+          "nutzungsbedingungenVersion": "NB-0",
+          "datenschutzVersion": "DS-1"
+        }
+      },
+      "antwort": {
+        "status": 409,
+        "body": {
+          "fehler": "zustimmung_veraltet",
+          "aktuell": {
+            "nutzungsbedingungen": {
+              "version": "NB-1",
+              "url": "https://digiro.example/nutzungsbedingungen"
+            },
+            "datenschutz": {
+              "version": "DS-1",
+              "url": "https://digiro.example/datenschutz"
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "abschluss_vorgang_unbekannt",
+      "req": [
+        "REQ-001"
+      ],
+      "anfrage": {
+        "methode": "POST",
+        "pfad": "/v1/vorgaenge/{vorgangId}/abschluss",
+        "body": {}
+      },
+      "antwort": {
+        "status": 404,
+        "body": {
+          "fehler": "vorgang_unbekannt"
+        }
+      }
+    },
+    {
+      "name": "konto_ok",
+      "req": [
+        "REQ-002"
+      ],
+      "anfrage": {
+        "methode": "GET",
+        "pfad": "/v1/konto",
+        "token": true
+      },
+      "antwort": {
+        "status": 200,
+        "body": {
+          "vorname": "Anna-Lena",
+          "nachname": "O'Brien",
+          "email": "anna@example.org",
+          "mobilnummer": "+4915112345678"
+        }
+      }
+    },
+    {
+      "name": "konto_nicht_gebunden",
+      "req": [
+        "REQ-003"
+      ],
+      "anfrage": {
+        "methode": "GET",
+        "pfad": "/v1/konto",
+        "token": true
+      },
+      "antwort": {
+        "status": 401,
+        "body": {
+          "fehler": "geraet_nicht_gebunden"
+        }
+      }
+    },
+    {
+      "name": "geraet_abmelden_ok",
+      "req": [
+        "REQ-003"
+      ],
+      "anfrage": {
+        "methode": "DELETE",
+        "pfad": "/v1/geraet",
+        "token": true
+      },
+      "antwort": {
+        "status": 204
+      }
+    },
+    {
+      "name": "geraet_abmelden_nicht_gebunden",
+      "req": [
+        "REQ-003"
+      ],
+      "anfrage": {
+        "methode": "DELETE",
+        "pfad": "/v1/geraet",
+        "token": true
+      },
+      "antwort": {
+        "status": 401
+      }
+    },
+    {
+      "name": "geraet_sperre_ok",
+      "req": [
+        "REQ-002"
+      ],
+      "anfrage": {
+        "methode": "POST",
+        "pfad": "/v1/geraet/sperre",
+        "token": true
+      },
+      "antwort": {
+        "status": 204
+      }
+    },
+    {
+      "name": "geraet_sperre_nicht_gebunden",
+      "req": [
+        "REQ-002"
+      ],
+      "anfrage": {
+        "methode": "POST",
+        "pfad": "/v1/geraet/sperre",
+        "token": true
+      },
+      "antwort": {
+        "status": 401
+      }
+    },
+    {
+      "name": "sperrlink_ok",
+      "req": [
+        "REQ-003"
+      ],
+      "anfrage": {
+        "methode": "POST",
+        "pfad": "/v1/sperrlinks",
+        "body": {
+          "email": "anna@example.org"
+        }
+      },
+      "antwort": {
+        "status": 202,
+        "body": {}
+      }
+    },
+    {
+      "name": "sperrlink_eingabe_ungueltig",
+      "req": [
+        "REQ-003"
+      ],
+      "anfrage": {
+        "methode": "POST",
+        "pfad": "/v1/sperrlinks",
+        "body": {
+          "email": "anna@example.org"
+        }
+      },
+      "antwort": {
+        "status": 422,
+        "body": {
+          "fehler": "eingabe_ungueltig",
+          "felder": {
+            "email": "ungueltig"
+          }
+        }
+      }
+    },
+    {
+      "name": "sperrlink_warten",
+      "req": [
+        "REQ-003"
+      ],
+      "anfrage": {
+        "methode": "POST",
+        "pfad": "/v1/sperrlinks",
+        "body": {
+          "email": "anna@example.org"
+        }
+      },
+      "antwort": {
+        "status": 429,
+        "body": {
+          "fehler": "warten",
+          "kanal": "email",
+          "grund": "limit",
+          "wartenBis": "2026-12-11T11:00:00Z"
+        }
+      }
+    }
+  ]
+}
