@@ -1,6 +1,7 @@
+// Kotlin bleibt unter 2.4.30, solange CodeQL neuere Versionen nicht analysieren kann.
 plugins {
-    kotlin("jvm") version "2.5.0"
-    kotlin("plugin.serialization") version "2.5.0"
+    kotlin("jvm") version "2.4.21"
+    kotlin("plugin.serialization") version "2.4.21"
     id("io.ktor.plugin") version "3.6.2"
     id("org.jlleitschuh.gradle.ktlint") version "15.0.1"
     id("org.jetbrains.kotlinx.kover") version "0.9.11"
@@ -64,7 +65,7 @@ tasks.test {
 }
 
 // Akzeptanztests: API-Szenarien aus den Specs gegen die echte Ktor-Anwendung.
-val acceptanceTest by tasks.registering(Test::class) {
+tasks.register<Test>("acceptanceTest") {
     description = "Runs API acceptance tests."
     group = "verification"
     testClassesDirs =

@@ -85,5 +85,7 @@ jobs:
           channel: stable
           flutter-version: "3.50.3"
           cache: true
+      # macOS ships GNU make 3.81, which lacks .RECIPEPREFIX; Homebrew installs a current one as gmake
+      - run: brew install make
       - run: cd app && flutter pub get --enforce-lockfile
-      - run: make build-ios
+      - run: gmake build-ios

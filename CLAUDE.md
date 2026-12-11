@@ -4,7 +4,7 @@ Quelloffene App für Android und iOS, mit der Menschen in Europa Geld per SEPA-E
 
 ## Stack
 - `app/`: Flutter 3.50 (Dart 3.14) für Android und iOS. Lint: `very_good_analysis` mit strengen Analyzer-Optionen, Infos und Warnungen sind Fehler. Tests: `flutter_test`, eigenschaftsbasiert mit `kiri_check`. Lockfile: `app/pubspec.lock`.
-- `backend/`: Kotlin 2.5 auf JVM 21 mit Ktor 3, Gradle-Wrapper. Lint: ktlint, Compiler-Warnungen sind Fehler. Tests: Kotest, eigenschaftsbasiert mit `kotest-property`, Coverage mit Kover. Lockfile: `backend/gradle.lockfile` (nach Änderung an Abhängigkeiten `./gradlew dependencies --write-locks`).
+- `backend/`: Kotlin 2.4 auf JVM 21 (unter 2.4.30, weil CodeQL neuere Versionen nicht unterstützt) mit Ktor 3, Gradle-Wrapper. Lint: ktlint, Compiler-Warnungen sind Fehler. Tests: Kotest, eigenschaftsbasiert mit `kotest-property`, Coverage mit Kover. Lockfile: `backend/gradle.lockfile` (nach Änderung an Abhängigkeiten `./gradlew dependencies --write-locks`).
 - Zahlungsanbieter nur im Backend, hinter einer eigenen Schnittstelle (ADR 0002). Die App spricht nur mit dem Backend.
 - Flutter-SDK fehlt in frischen Cloud-Umgebungen; `make` nutzt `flutter` aus dem PATH (oder `FLUTTER=/pfad/zu/flutter`).
 
