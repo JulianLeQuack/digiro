@@ -17,7 +17,7 @@ Möglichkeit 3.
 - Laufzeit: `org.postgresql:postgresql` 42.7.15 (JDBC-Treiber), `org.flywaydb:flyway-core` und `org.flywaydb:flyway-database-postgresql` 13.14.0 (Migrationen als SQL-Dateien in `backend/src/main/resources/db/migration/`).
 - Zugriff mit einfachem JDBC über `javax.sql.DataSource` (`PGSimpleDataSource`), kein ORM, kein Verbindungspool. Ein Pool kommt per eigenem ADR, wenn Last es zeigt.
 - Tests: `io.zonky.test:embedded-postgres` 2.2.3 mit PostgreSQL-Binärdateien 18.7.0 (`embedded-postgres-binaries-bom`), eine Instanz pro Test-JVM, jede Testklasse mit eigener Datenbank oder geleerten Tabellen.
-- Zielversion im Betrieb: PostgreSQL 18, verwaltet bei einem Hoster in der EU (Artikel 13). Zugangsdaten nur als Umgebungsvariablen (`DIGIRO_DB_URL`, `DIGIRO_DB_USER`, `DIGIRO_DB_PASSWORD`).
+- Zielversion im Betrieb: PostgreSQL 18, verwaltet bei einem Hoster in der EU (Artikel 13). Zugangsdaten nur als Umgebungsvariablen (`DIGIRO_DATENBANK_URL`, `DIGIRO_DATENBANK_BENUTZER`, `DIGIRO_DATENBANK_PASSWORT`).
 - Versionen am 2026-12-11 gegen Maven Central geprüft.
 
 ## Konsequenzen
