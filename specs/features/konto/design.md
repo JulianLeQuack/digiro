@@ -274,7 +274,7 @@ Backend mit `kotest-property`, App mit `kiri_check`.
 | Nr. | Frage | Entscheidung |
 |---|---|---|
 | E1 | Datenbank jetzt oder zuerst im Speicher? | PostgreSQL jetzt (ADR 0003). |
-| E2 | Versandweg für E-Mail und SMS | offen: Der Nutzer erwägt einen eigenen Mailserver im Docker-Container. Bis zur Entscheidung läuft alles mit der Attrappe hinter `Nachrichtenversand` (ADR 0004); die Umsetzung ist davon nicht blockiert, nur T33 (echte Implementierung). |
+| E2 | Versandweg für E-Mail und SMS | E-Mail per SMTP (Angus Mail), zuerst über ein EU-Relay, später eigener Mailserver per Konfiguration möglich; SMS über HTTP-API eines EU-Anbieters (ADR 0004). Anbieterwahl vor dem ersten Deployment. |
 | E3 | Wo laufen Backend und Datenbank? | später Hetzner; vorerst Deployment auf einem Ubuntu-Server in Docker, langfristig Kubernetes. Nicht Teil dieses Features. |
 | E4 | Mobilnummer ohne Bibliothek prüfen | ja, nur Format und SEPA-Vorwahl. |
 | E5 | Sperr-Link erst nach Knopfdruck | ja, REQ-003 K3 präzisiert. |

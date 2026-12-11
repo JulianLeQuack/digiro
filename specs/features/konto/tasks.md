@@ -5,9 +5,9 @@ Reihenfolge ist verbindlich. Jede Aufgabe ist klein genug für einen Commit und 
 Testorte (CLAUDE.md): App-Unit-, Eigenschafts- und Widget-Tests in `app/test/unit/` (nur dort misst `make test` die Coverage, deshalb liegen die Widget-Tests der einzelnen Seiten hier), App-Szenarien in `app/test/acceptance/`, Backend-Unit- und Integrationstests in `backend/src/test/kotlin/eu/digiro/backend/`, Backend-Szenarien in `backend/src/test/kotlin/eu/digiro/backend/acceptance/`. Jeder Testname nennt die REQ-ID.
 
 ## 0. Vorbereitung (blockiert alles Weitere)
-- [x] T0a: Nutzer hat E1 und E3 bis E10 entschieden (2026-12-11); ADR 0003, 0005, 0006 akzeptiert; REQ-003 K3 präzisiert, REQ-001 K28 und K29 ergänzt. E2 (Versandweg) offen, ADR 0004 bleibt vorgeschlagen; betrifft nur die Anbieter-Implementierung in T4 und T31.
+- [x] T0a: Nutzer hat E1 und E3 bis E10 entschieden (2026-12-11); ADR 0003, 0005, 0006 akzeptiert; REQ-003 K3 präzisiert, REQ-001 K28 und K29 ergänzt. E2: E-Mail per SMTP, SMS per HTTP-API; ADR 0004 akzeptiert.
 - [ ] T0b: Machbarkeit auf echten Geräten (manuell durch den Nutzer, Android: Samsung Galaxy S25; iOS offen): biometrisch geschützter Eintrag mit `flutter_secure_storage` 11.2.0 anlegen, Fingerabdruck/Gesicht neu anlegen, Fehlercode beim Lesen notieren; Abbruch und Fehlschlag unterscheiden. Ergebnis in ADR 0005 festhalten; wird nicht ungültig → neues ADR vor T41 (REQ-002 K6-8)
-- [ ] T0c: Abhängigkeiten eintragen und Lockfiles aktualisieren: Backend `postgresql`, `flyway-core`, `flyway-database-postgresql`, `ktor-server-auth`, Test `embedded-postgres` mit `embedded-postgres-binaries-bom`; App `flutter_secure_storage`, `local_auth`, `crypto` (direkt). `make setup`, `make lint` grün (REQ-001, REQ-002, REQ-003, REQ-019)
+- [ ] T0c: Abhängigkeiten eintragen und Lockfiles aktualisieren: Backend `postgresql`, `flyway-core`, `flyway-database-postgresql`, `ktor-server-auth`, `angus-mail` 2.0.5, Test `embedded-postgres` mit `embedded-postgres-binaries-bom`; App `flutter_secure_storage`, `local_auth`, `crypto` (direkt). `make setup`, `make lint` grün (REQ-001, REQ-002, REQ-003, REQ-019)
 - [ ] T0d: Liste der SEPA-Länder und ihrer Vorwahlen aus der aktuellen EPC-Liste (EPC409-09) ableiten, Quelle und Stand notieren; als Testdaten für T22 und Konstante für T28 (REQ-001 K9)
 - [ ] T0e: Signaturen aus `design.md` (Schnittstellen und Verträge) als Stummel mit `TODO()` bzw. `UnimplementedError` anlegen, damit Tests kompilieren und aus dem richtigen Grund fehlschlagen (alle)
 
@@ -17,7 +17,7 @@ Testorte (CLAUDE.md): App-Unit-, Eigenschafts- und Widget-Tests in `app/test/uni
 - [ ] T1: `vertraege/konto.json` mit einem Beispiel je Zeile der API-Tabelle (Anfrage, Status, Antwort) inkl. aller Fehlercodes (REQ-001, REQ-002, REQ-003, REQ-019)
 - [ ] T2: Backend-Vertragstest: jede Route liefert für das Beispiel Status und Struktur aus `vertraege/konto.json` (gegen echte Ktor-Anwendung und eingebettetes PostgreSQL) (REQ-001, REQ-003, REQ-019)
 - [ ] T3: App-Vertragstest: `HttpKontoApi` gegen lokalen `HttpServer` mit den Beispielen; sendet die Beispiel-Anfragen, liest jede Antwort in den richtigen `Ergebnis`-Fall; `SocketException` und Zeitüberschreitung → `KeineVerbindung`; 401 → `NichtGebunden` (REQ-001 K26, REQ-002 K12, REQ-003 K12, REQ-019 K10)
-- [ ] T4: Vertragstest `Nachrichtenversand`: Anbieter-Implementierung gegen Stub-Server (dokumentierte Anfrage, Erfolg, Ablehnung, Zeitüberschreitung → `VersandFehler`) und dieselbe Reihe gegen die aufzeichnende Attrappe; erst nach E2, bis dahin nur Attrappe (REQ-001 K1, K26)
+- [ ] T4: Vertragstest `Nachrichtenversand`: SMTP-Implementierung gegen minimalen SMTP-Testserver und SMS-Implementierung gegen Ktor-Stub-Server (Anfrage, Erfolg, Ablehnung, Zeitüberschreitung → `VersandFehler`), dieselbe Reihe gegen die aufzeichnende Attrappe (REQ-001 K1, K26)
 - [ ] T5: Migrationstest: Flyway läuft auf leerem PostgreSQL; Unique-Constraints auf `konto.email`, `konto.mobilnummer`, `konto.geraet_token_hash`; Check auf `code.fehlversuche` (REQ-001 K4, REQ-019 K3)
 
 ### Integration und Akzeptanz (Backend, API gegen echte Anwendung)
@@ -55,7 +55,7 @@ Backend:
 - [ ] T28: `Eingaben` (Namen mit Länge und Zeichen, E-Mail, Mobilnummer mit SEPA-Liste) (REQ-001 K3, K8-10, K28)
 - [ ] T29: `pruefeVersand` und Reservierung unter Advisory-Lock (REQ-001 K17, K18)
 - [ ] T30: Codes: erzeugen, HMAC, ersetzen, prüfen mit atomarem Zähler und Alter (REQ-001 K13-16)
-- [ ] T31: `Nachrichtenversand`, Nachrichtentexte, aufzeichnende Attrappe; Anbieter-Implementierung nach E2 (REQ-001 K1, K23, REQ-003 K2, K7, REQ-019 K5)
+- [ ] T31: `Nachrichtenversand`, Nachrichtentexte, aufzeichnende Attrappe, `SmtpVersand` und `SmsApiVersand` (REQ-001 K1, K23, REQ-003 K2, K7, REQ-019 K5)
 - [ ] T32: Routen Registrierung, Codes, Bestätigung, Abschluss inkl. K23, K24, K25, Mindestantwortzeit (REQ-001 K1, K5, K7, K23-26)
 - [ ] T33: Routen Anmeldung inkl. Platzhaltercodes, Binden unter `FOR UPDATE`, Benachrichtigung (REQ-019 K1-10, REQ-003 K4, K7)
 - [ ] T34: `Authentication` (bearer) mit Nachschlagen pro Anfrage; `GET /v1/konto`, `DELETE /v1/geraet`, `POST /v1/geraet/sperre` (REQ-003 K1, K6, K7, K12, K13, REQ-002 K10)
