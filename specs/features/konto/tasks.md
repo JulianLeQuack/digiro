@@ -72,7 +72,7 @@ App:
 - [x] T38: `eingaben.dart`, `pin_hash.dart` (REQ-001 K3, K8-10, K19-21, K28) **Hinweis**: `eingaben_test.dart` "andere formal gültige Nummern sind nicht unterstützt" widerspricht sich selbst (siehe Notizen App-Umsetzung).
 - [x] T39: `KontoApi`, `HttpKontoApi`, `Ergebnis` (REQ-001 K26, K30, REQ-019 K10)
 - [x] T40: `Geraetespeicher` (REQ-002 K10-12, REQ-003 K1)
-- [ ] T41: `Sitzung`: Zustände, PIN-Prüfung, Zähler, Selbstsperre mit Bestätigung, 5-Minuten-Regel, 401-Behandlung (REQ-002 K1-3, K9-13, REQ-003 K12)
+- [x] T41: `Sitzung`: Zustände, PIN-Prüfung, Zähler, Selbstsperre mit Bestätigung, 5-Minuten-Regel, 401-Behandlung (REQ-002 K1-3, K9-13, REQ-003 K12)
 - [ ] T42: `Biometrie` und `PlattformBiometrie` nach Ergebnis von T0b (REQ-002 K5-8)
 - [ ] T43: Seiten Willkommen, Registrierung, Codes, PIN festlegen, Zustimmung erneuern (REQ-001)
 - [ ] T44: Seiten Entsperren, Start, Einstellungen (REQ-002, REQ-003 K1)

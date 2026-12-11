@@ -1,6 +1,5 @@
 import 'package:digiro/src/konto/ergebnis.dart';
 
-
 /// Kanal eines Codes.
 enum Kanal {
   /// E-Mail.

@@ -1,4 +1,3 @@
-
 /// Ergebnis eines API-Aufrufs: Erfolg, Fehler der API, keine Verbindung oder
 /// Gerät nicht mehr gebunden (401).
 sealed class Ergebnis<T> {

@@ -18,11 +18,8 @@ class HttpKontoApi implements KontoApi {
   static const Duration zeitgrenze = Duration(seconds: 10);
 
   @override
-  Future<Ergebnis<Rechtstexte>> rechtstexte() => _senden(
-    'GET',
-    '/v1/rechtstexte',
-    lese: (j) => _rechtstexte(_objekt(j)),
-  );
+  Future<Ergebnis<Rechtstexte>> rechtstexte() =>
+      _senden('GET', '/v1/rechtstexte', lese: (j) => _rechtstexte(_objekt(j)));
 
   @override
   Future<Ergebnis<String>> registrieren(Registrierungsdaten d) => _senden(
@@ -115,12 +112,8 @@ class HttpKontoApi implements KontoApi {
       _senden('POST', '/v1/geraet/sperre', token: token, lese: (_) {});
 
   @override
-  Future<Ergebnis<void>> sperrLinkAnfordern(String email) => _senden(
-    'POST',
-    '/v1/sperrlinks',
-    body: {'email': email},
-    lese: (_) {},
-  );
+  Future<Ergebnis<void>> sperrLinkAnfordern(String email) =>
+      _senden('POST', '/v1/sperrlinks', body: {'email': email}, lese: (_) {});
 
   /// Sendet eine Anfrage und ordnet die Antwort einem [Ergebnis] zu.
   Future<Ergebnis<T>> _senden<T>(
