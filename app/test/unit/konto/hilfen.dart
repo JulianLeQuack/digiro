@@ -6,7 +6,9 @@ import 'dart:ui';
 
 import 'package:digiro/src/konto/biometrie.dart';
 import 'package:digiro/src/konto/ergebnis.dart';
+import 'package:digiro/src/konto/geraetespeicher.dart';
 import 'package:digiro/src/konto/konto_api.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -122,30 +124,106 @@ class FakeKontoApi implements KontoApi {
   @override
   Future<Ergebnis<Rechtstexte>> rechtstexte() async => rechtstexteAntwort;
 
-  @override
-  Future<Ergebnis<String>> registrieren(Registrierungsdaten d) =>
-      throw UnimplementedError('nicht Teil dieser Attrappe');
+  /// Der richtige Code der Attrappe, andere Codes sind falsch.
+  static const richtigerCode = '123456';
+
+  /// Antwort auf `registrieren`.
+  Ergebnis<String> registrierenAntwort = const Erfolg('vorgang-1');
+
+  /// Antwort auf `anmelden`.
+  Ergebnis<String> anmeldenAntwort = const Erfolg('vorgang-2');
+
+  /// Antworten auf `neuerCode`, der Reihe nach; die letzte gilt weiter.
+  List<Ergebnis<void>> neuerCodeAntworten = [const Erfolg<void>(null)];
+
+  /// Antworten auf `bestaetige`, der Reihe nach, solange welche da sind;
+  /// danach gilt die Regel: [richtigerCode] stimmt, alles andere ist falsch.
+  List<Ergebnis<Bestaetigt>> bestaetigeAntworten = [];
+
+  /// Antworten auf `abschliessen`, der Reihe nach; die letzte gilt weiter.
+  List<Ergebnis<Bindung>> abschliessenAntworten = [
+    const Erfolg(Bindung(geraeteToken: 't-neu', konto: testKonto)),
+  ];
+
+  /// Alle Registrierungen, die gesendet wurden.
+  final List<Registrierungsdaten> registrierungen = [];
+
+  /// Alle Anmeldungen (E-Mail-Adressen).
+  final List<String> anmeldungen = [];
+
+  /// Bestätigungen als `kanal:code`.
+  final List<String> bestaetigungen = [];
+
+  /// Abschlüsse; je Eintrag die zugestimmten Versionen (oder null).
+  final List<Versionen?> abschluesse = [];
+
+  bool _emailOk = false;
+  bool _smsOk = false;
+
+  T _reihe<T>(List<T> liste, int aufruf) =>
+      liste[aufruf < liste.length ? aufruf : liste.length - 1];
 
   @override
-  Future<Ergebnis<String>> anmelden(String email) =>
-      throw UnimplementedError('nicht Teil dieser Attrappe');
+  Future<Ergebnis<String>> registrieren(Registrierungsdaten d) async {
+    registrierungen.add(d);
+    aufrufe.add('registrieren');
+    return registrierenAntwort;
+  }
 
   @override
-  Future<Ergebnis<void>> neuerCode(String vorgangId, Kanal k) =>
-      throw UnimplementedError('nicht Teil dieser Attrappe');
+  Future<Ergebnis<String>> anmelden(String email) async {
+    anmeldungen.add(email);
+    aufrufe.add('anmelden:$email');
+    return anmeldenAntwort;
+  }
+
+  @override
+  Future<Ergebnis<void>> neuerCode(String vorgangId, Kanal k) {
+    aufrufe.add('neuerCode:${k.name}');
+    final n = aufrufe.where((a) => a.startsWith('neuerCode')).length - 1;
+    return Future.value(_reihe(neuerCodeAntworten, n));
+  }
 
   @override
   Future<Ergebnis<Bestaetigt>> bestaetige(
     String vorgangId,
     Kanal k,
     String code,
-  ) => throw UnimplementedError('nicht Teil dieser Attrappe');
+  ) async {
+    bestaetigungen.add('${k.name}:$code');
+    if (bestaetigeAntworten.isNotEmpty) return bestaetigeAntworten.removeAt(0);
+    if (code != richtigerCode) {
+      return ApiFehler(
+        'code_falsch',
+        details: {'kanal': k.name, 'verbleibendeVersuche': 4},
+      );
+    }
+    if (k == Kanal.email) _emailOk = true;
+    if (k == Kanal.sms) _smsOk = true;
+    return Erfolg(Bestaetigt(emailBestaetigt: _emailOk, smsBestaetigt: _smsOk));
+  }
 
   @override
   Future<Ergebnis<Bindung>> abschliessen(
     String vorgangId, {
     Versionen? zugestimmt,
-  }) => throw UnimplementedError('nicht Teil dieser Attrappe');
+  }) {
+    abschluesse.add(zugestimmt);
+    return Future.value(_reihe(abschliessenAntworten, abschluesse.length - 1));
+  }
+}
+
+/// Speicher, der wie ein defekter Schlüsselbund wirft (REQ-003 K12).
+class DefekterSpeicher extends Geraetespeicher {
+  /// Wie oft `loeschen` aufgerufen wurde.
+  int geloescht = 0;
+
+  @override
+  Future<String?> token() =>
+      Future.error(PlatformException(code: 'kaputt', message: 'Keystore'));
+
+  @override
+  Future<void> loeschen() async => geloescht++;
 }
 
 /// Attrappe von [Biometrie].
