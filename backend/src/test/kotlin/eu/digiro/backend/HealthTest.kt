@@ -1,5 +1,6 @@
 package eu.digiro.backend
 
+import eu.digiro.backend.testhilfe.TestUmgebung
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.shouldBe
 import io.kotest.property.Arb
@@ -17,7 +18,7 @@ class HealthTest :
     FunSpec({
         test("Health-Endpunkt antwortet mit ok") {
             testApplication {
-                application { module() }
+                application { module(TestUmgebung().abh) }
                 val response = client.get("/health")
                 response.status shouldBe HttpStatusCode.OK
                 response.bodyAsText() shouldBe """{"status":"ok"}"""
@@ -26,7 +27,7 @@ class HealthTest :
 
         test("Health-Endpunkt bleibt bei beliebigen Request-IDs stabil (Eigenschaft)") {
             testApplication {
-                application { module() }
+                application { module(TestUmgebung().abh) }
                 checkAll(
                     50,
                     Arb.string(

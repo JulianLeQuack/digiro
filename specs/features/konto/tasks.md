@@ -55,18 +55,18 @@ Je Aufgabe zwei Teile: (a) Szenario von Seite zu Seite in `app/test/acceptance/`
 
 ## 2. Umsetzung (grün)
 Backend:
-- [ ] T26: `Abhaengigkeiten` (inkl. Versandbudget, Mindestantwortzeit, Rechtstexte), `Konfiguration.ausUmgebung()`, `Main.kt`, `HealthAcceptanceTest` auf eingebettetes PostgreSQL umstellen (alle)
-- [ ] T27: Migration `V1__konto.sql`, Flyway beim Start (REQ-001 K4, REQ-019 K3, REQ-003 K17)
-- [ ] T28: `Eingaben` (Namen mit Länge in Codepoints und erlaubten Zeichen, E-Mail, Mobilnummer: deutsche Mobilfunknummer, Grund `nicht_unterstuetzt`) (REQ-001 K3, K8-10, K28)
-- [ ] T29: `pruefeVersand` und Reservierung für einen oder zwei Empfänger unter Advisory-Lock (REQ-001 K17, K18, K31)
-- [ ] T30: Codes: erzeugen, HMAC, ersetzen, prüfen mit atomarem Zähler und Alter (REQ-001 K13-16)
-- [ ] T31: `Nachrichtenversand`, `Versand`, `Texte`, aufzeichnende Attrappe (Testcode), `SmtpVersand` mit STARTTLS-Pflicht und Zeitgrenzen, `SmsApiVersand` (REQ-001 K1, K23, K26, REQ-003 K2, K7, REQ-019 K5)
-- [ ] T32: Versandbudget, Mindestantwortzeit, Hintergrundversand mit Fehler-Log (REQ-001 K23, K26, REQ-003 K15, K16, REQ-019 K6, K10)
-- [ ] T33: Routen Rechtstexte, Registrierung, Codes, Bestätigung, Abschluss inkl. K23, K24, K25, K29, K30 (REQ-001 K1, K5, K7, K23-26, K29, K30)
-- [ ] T34: Routen Anmeldung inkl. Platzhaltercodes, Binden unter `FOR UPDATE`, Sperrlink für das neue Gerät, Benachrichtigung (REQ-019 K1-10, REQ-003 K4, K7, K16)
-- [ ] T35: `Authentication` (bearer) mit Nachschlagen pro Anfrage; `GET /v1/konto`, `DELETE /v1/geraet`, `POST /v1/geraet/sperre` (REQ-003 K1, K6, K7, K12, K13, REQ-002 K10)
-- [ ] T36: Sperr-Links: Anforderung mit Geräte-Hash, Sperrseite GET/POST ohne Formular, mit Kopfzeilen, Abgleich des Geräts (REQ-003 K2, K3, K5, K8-11, K15, K17)
-- [ ] T37: Aufräumjob (REQ-001 K27)
+- [x] T26: `Abhaengigkeiten` (inkl. Versandbudget, Mindestantwortzeit, Rechtstexte), `Konfiguration.ausUmgebung()`, `Main.kt`, `HealthAcceptanceTest` auf eingebettetes PostgreSQL umstellen (alle)
+- [x] T27: Migration `V1__konto.sql`, Flyway beim Start (REQ-001 K4, REQ-019 K3, REQ-003 K17)
+- [x] T28: `Eingaben` (Namen mit Länge in Codepoints und erlaubten Zeichen, E-Mail, Mobilnummer: deutsche Mobilfunknummer, Grund `nicht_unterstuetzt`) (REQ-001 K3, K8-10, K28)
+- [x] T29: `pruefeVersand` und Reservierung für einen oder zwei Empfänger unter Advisory-Lock (REQ-001 K17, K18, K31)
+- [x] T30: Codes: erzeugen, HMAC, ersetzen, prüfen mit atomarem Zähler und Alter (REQ-001 K13-16)
+- [x] T31: `Nachrichtenversand`, `Versand`, `Texte`, aufzeichnende Attrappe (Testcode), `SmtpVersand` mit STARTTLS-Pflicht und Zeitgrenzen, `SmsApiVersand` (REQ-001 K1, K23, K26, REQ-003 K2, K7, REQ-019 K5)
+- [x] T32: Versandbudget, Mindestantwortzeit, Hintergrundversand mit Fehler-Log (REQ-001 K23, K26, REQ-003 K15, K16, REQ-019 K6, K10)
+- [x] T33: Routen Rechtstexte, Registrierung, Codes, Bestätigung, Abschluss inkl. K23, K24, K25, K29, K30 (REQ-001 K1, K5, K7, K23-26, K29, K30)
+- [x] T34: Routen Anmeldung inkl. Platzhaltercodes, Binden unter `FOR UPDATE`, Sperrlink für das neue Gerät, Benachrichtigung (REQ-019 K1-10, REQ-003 K4, K7, K16)
+- [x] T35: `Authentication` (bearer) mit Nachschlagen pro Anfrage; `GET /v1/konto`, `DELETE /v1/geraet`, `POST /v1/geraet/sperre` (REQ-003 K1, K6, K7, K12, K13, REQ-002 K10)
+- [x] T36: Sperr-Links: Anforderung mit Geräte-Hash, Sperrseite GET/POST ohne Formular, mit Kopfzeilen, Abgleich des Geräts (REQ-003 K2, K3, K5, K8-11, K15, K17)
+- [x] T37: Aufräumjob (REQ-001 K27) `Aufraeumen.einmal(datenquelle, clock)`; ihr Test fehlt noch (test-engineer)
 
 App:
 - [ ] T38: `eingaben.dart`, `pin_hash.dart` (REQ-001 K3, K8-10, K19-21, K28)
@@ -96,3 +96,12 @@ Für den Implementer und für die Nachlieferung der Seiten-Tests:
 - **Fünfter Fehlversuch**: ob die Antwort `code_falsch` mit `verbleibendeVersuche: 0` oder gleich `code_ungueltig` ist, legt design.md nicht fest; die Tests akzeptieren beides, verlangen aber `zu_viele_versuche` ab dem sechsten Versuch und für den richtigen Code danach.
 - **App, fehlende Signaturen** (Voraussetzung für T16 bis T20): `Sitzung`-Methoden für Registrierung/Anmeldung abschließen, `abmelden()`, Biometrie ein-/ausschalten und Entsperren mit Biometrie, Hinweis ("Bitte neu anmelden", "Keine Verbindung"); Seiten-Klassen (Willkommen, Registrierung, Codes, PIN festlegen, Zustimmung erneuern, Entsperren, Start, Einstellungen, Anmelden, Gerät verloren) und `DigiroApp(...)` mit eingespeister `Sitzung`/`KontoApi`; Stummel mit `UnimplementedError`, damit Seiten-Tests kompilieren. `ApiFehler.details['aktuell']` und `['wartenBis']` werden als Map bzw. ISO-String oder `DateTime` gelesen (Test parst mit `DateTime.parse`).
 - Nur-Wächter-Tests, die schon vor der Umsetzung grün sind: `KonfigurationTest` (TLS-Quelltext-Wächter), Vertragsreihe der Attrappe in `VersandVertragTest`.
+
+## Stand nach der Backend-Umsetzung (T26 bis T37)
+Backend: `test` 103 Tests, 98 grün; `acceptanceTest` 96 Tests, 95 grün; Coverage 91,6 % Zeilen. Die 6 roten Tests sind nach Ansicht des Implementers Fehler in den Tests (nicht geändert, für den test-engineer):
+- `EingabenTest` "Grenzwerte der Länge" und "Beispiele nicht unterstützter Nummern": zählen "15x + 8/9 Ziffern" (Nummern mit 15 und 16 Ziffern), design.md legt aber `^\+491[5-7][0-9]{8,9}$` fest (10 bis 11 Ziffern nach +49, wie die Nummern der Bundesnetzagentur). `+491511234567` soll abgelehnt werden, `+491512000000` (VersandgrenzenAcceptanceTest K18) angenommen; beides ist nicht zugleich möglich. `+4915112345678901` hat 16 Ziffern und ist als E.164 `ungueltig`.
+- `KontoEigenschaftenTest` Eigenschaft 14 und 15: der Generator `"+49151" + 9 Ziffern` erzeugt Nummern, die nach design.md `nicht_unterstuetzt` sind (Registrierung ergibt 422). Mit `"+49151" + 8 Ziffern` laufen beide grün (geprüft mit vorübergehend gelockerter Regel).
+- `KontoVertragTest` Beispiel `sperrlink_ok`: fordert den Sperr-Link unmittelbar nach `legeKontoAn()` an; design.md zählt Codes, Anmelde-Hinweise und Sperr-Links je E-Mail-Adresse gemeinsam, daher 429 `frist`. Es fehlt `env.uhr.vor(61.seconds)`.
+- `SperrlinkAcceptanceTest` "REQ-003 K8: unbekannte Adresse": liest `vorher` direkt nach der Anforderung für die bekannte Adresse; deren Link wird im Hintergrund versendet und ist je nach Zeitpunkt schon in `vorher` enthalten (Wettlauf). Erst `warteAuf<SperrLink>()`, dann `vorher` lesen.
+- Fehlende Tests (nicht vom Implementer geschrieben): `Aufraeumen.einmal(datenquelle, clock)` (T11, T37), erfolgreiche `Konfiguration.ausUmgebung(env)` mit allen Pflichtvariablen (Namen siehe `Konfiguration.kt`; `DIGIRO_SMTP_PORT` optional, Standard 587), "SMS-URL ohne https" und jede Pflichtvariable einzeln (T25).
+- design.md: `Aufraeumen.einmal` braucht die Datenquelle (`einmal(datenquelle, clock)`); SMTP- und Mail-Variablen heißen wie in ADR 0004 (`DIGIRO_MAIL_ABSENDER`, nicht `DIGIRO_SMTP_ABSENDER`), Datenbankvariablen wie im Abschnitt "Konfiguration" (`DIGIRO_DATENBANK_*`, ADR 0003 nennt noch `DIGIRO_DB_*`).
