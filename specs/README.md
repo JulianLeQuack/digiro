@@ -46,4 +46,4 @@ Jedes Requirement mit Eingaben, Zuständen oder externen Abhängigkeiten braucht
 Jeder Test nennt im Namen die ID, die er prüft: `REQ-012: …` oder `BUG-3: …`. Regeln, die für alle Eingaben gelten ("für jede gültige Liste bleibt die Reihenfolge erhalten"), werden als eigenschaftsbasierte Tests geschrieben, wo der Stack das unterstützt.
 
 ## Automatische Prüfung
-`make spec-check` (läuft auch in CI) prüft: eindeutige IDs, gültiger Status, keine offenen `[KLÄREN` in `approved`/`active`, mindestens ein Kriterium, Test für jedes `active`-Requirement, Test für jeden behobenen Bug. Fehlende Fehlerfall-Kriterien sind eine Warnung.
+`make spec-check` (läuft auch in CI) prüft: eindeutige IDs, gültiger Status, keine offenen `[KLÄREN` in `approved`/`active` (in Inline-Code zwischen Backticks gilt der Marker nur als Erwähnung, etwa in der Prüfliste der Vorlage), mindestens ein Kriterium, Test für jedes `active`-Requirement, Test für jeden behobenen Bug. Fehlende Fehlerfall-Kriterien sind eine Warnung.
