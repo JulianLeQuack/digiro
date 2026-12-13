@@ -6,6 +6,7 @@ import eu.digiro.backend.testhilfe.mitApi
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.shouldBe
+import io.kotest.matchers.shouldNotBe
 import io.kotest.matchers.string.shouldContain
 import io.kotest.matchers.string.shouldNotContain
 import java.sql.Connection
@@ -43,6 +44,24 @@ class FehlerbehandlungTest :
                 a.text shouldNotContain "GEHEIMNIS-4711"
                 env.versand.versuche shouldBe 0
                 env.versand.nachrichten.shouldBeEmpty()
+            }
+        }
+
+        test("REQ-001 K1: ein Anfragekörper über 16 KB ergibt 413 ohne Verarbeitung, genau 16 KB werden noch gelesen") {
+            val env = TestUmgebung()
+            mitApi(env) {
+                val grenze = 16 * 1024
+
+                fun koerper(laenge: Int): String = "{\"vorname\":\"GEHEIMNIS-4711\",\"x\":\"" + "a".repeat(laenge - 35) + "\"}"
+                listOf("/v1/registrierungen", "/v1/anmeldungen", "/v1/sperrlinks").forEach { pfad ->
+                    val zuGross = rohePost(pfad, koerper(grenze + 1))
+                    zuGross.status shouldBe 413
+                    zuGross.text shouldNotContain "GEHEIMNIS-4711"
+                    rohePost(pfad, koerper(grenze)).status shouldNotBe 413
+                }
+                val riesig = rohePost("/v1/registrierungen", koerper(5 * 1024 * 1024))
+                riesig.status shouldBe 413
+                env.versand.versuche shouldBe 0
             }
         }
 

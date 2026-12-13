@@ -79,6 +79,34 @@ class VersandfehlerAcceptanceTest :
             }
         }
 
+        test(
+            "REQ-001 K18: gelingt der Versand erst nach dem Budget, bleibt die Reservierung bestehen, nur ein bestätigter Fehler nimmt sie zurück",
+        ) {
+            fun eintraege(env: TestUmgebung): Int =
+                env.datenquelle.connection.use { c ->
+                    c.createStatement().use { st ->
+                        st.executeQuery("SELECT count(*) FROM versand").use { r ->
+                            r.next()
+                            r.getInt(1)
+                        }
+                    }
+                }
+
+            val spaet = TestUmgebung()
+            mitApi(spaet) {
+                spaet.versand.verzoegerung = 700.milliseconds // Budget der Testumgebung: 100 ms
+                registriere().status shouldBe 503
+                spaet.versand.warteBis { spaet.versand.nachrichten.size == 2 } shouldBe true
+                eintraege(spaet) shouldBe 2
+            }
+            val fehler = TestUmgebung()
+            mitApi(fehler) {
+                fehler.versand.scheitertFuer = { true }
+                registriere().status shouldBe 503
+                eintraege(fehler) shouldBe 0
+            }
+        }
+
         test("REQ-019 K10: scheitert bei der Anmeldung der SMS-Versand, kommt 503 mit Kanal, der erneute Versuch sendet nur die SMS") {
             val env = TestUmgebung()
             mitApi(env) {

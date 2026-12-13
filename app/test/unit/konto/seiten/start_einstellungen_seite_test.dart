@@ -41,6 +41,19 @@ void main() {
       expect(find.textContaining('Keine Verbindung'), findsOneWidget);
     });
 
+    testWidgets('REQ-002 K14: Dienst antwortet mit Fehler: gespeicherte Daten '
+        'mit Hinweis "Dienst gerade nicht erreichbar"', (tester) async {
+      api.kontoAntwort = const ApiFehler('nicht_verfuegbar');
+      final s = await entsperrteSitzung(api);
+      await zeige(tester, StartSeite(sitzung: s));
+      expect(find.textContaining('Anna-Lena'), findsWidgets);
+      expect(
+        find.textContaining('Dienst gerade nicht erreichbar'),
+        findsOneWidget,
+      );
+      expect(find.textContaining('Keine Verbindung'), findsNothing);
+    });
+
     testWidgets('REQ-002 K12: ohne Netz und ohne gespeicherte Daten: nur der '
         'Hinweis', (tester) async {
       speicherMitKonto(mitKontodaten: false);
@@ -82,6 +95,23 @@ void main() {
       expect(bio.aufrufe, isEmpty);
       expect(await speicherInhalt(), isNot(contains(schluesselBiometrie)));
       expect(find.byKey(const Key('meldung')), findsOneWidget);
+    });
+
+    testWidgets('REQ-002 K10, K15: fünf falsche PINs im Dialog sperren das '
+        'Gerät', (tester) async {
+      final s = await oeffne(tester);
+      for (var i = 0; i < 5; i++) {
+        await druecke(tester, 'biometrie');
+        await tippe(tester, 'pin', '999998');
+        await druecke(tester, 'bestaetigen');
+        if (i < 4) {
+          expect((await speicherInhalt())[schluesselFehlversuche], '${i + 1}');
+        }
+      }
+      expect(api.selbstSperrenAufrufe, 1);
+      expect(s.zustand, isA<OhneKonto>());
+      expect(await speicherInhalt(), isEmpty);
+      expect(bio.aufrufe, isEmpty);
     });
 
     testWidgets('REQ-002 K5: Biometrie abgebrochen: bleibt aus', (

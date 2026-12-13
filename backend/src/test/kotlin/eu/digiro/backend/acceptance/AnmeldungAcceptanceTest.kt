@@ -86,7 +86,9 @@ class AnmeldungAcceptanceTest :
             }
         }
 
-        test("REQ-019 K2-K5: Abschluss bindet ein neues Token, das alte Gerät bekommt 401, eine E-Mail mit Sperr-Link und Hinweis") {
+        test(
+            "REQ-019 K2-K5, REQ-003 K4: Abschluss bindet ein neues Token, das alte Gerät bekommt 401, eine E-Mail mit Sperr-Link und Hinweis",
+        ) {
             val env = TestUmgebung()
             mitApi(env) {
                 val konto = legeKontoAn()

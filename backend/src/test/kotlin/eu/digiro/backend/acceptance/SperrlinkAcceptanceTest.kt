@@ -283,4 +283,52 @@ class SperrlinkAcceptanceTest :
                 konto(k.token).status shouldBe 200
             }
         }
+
+        test("REQ-003 K3, K9, K10, K17: jede Sperrseite zeigt wörtlich Titel und Text, ohne Reste von Platzhaltern") {
+            val env = TestUmgebung()
+            mitApi(env) {
+                val hinweis = "Öffne die App und wähle „Gerät verloren?“, um einen neuen Sperr-Link anzufordern."
+
+                fun Antwort.zeigt(
+                    titel: String,
+                    absatz: String,
+                ) {
+                    text shouldContain "<title>$titel</title>"
+                    text shouldContain "<h1>$titel</h1>"
+                    text shouldContain "<p>$absatz</p>"
+                    text shouldNotContain "SperrlinkZeile"
+                }
+                val k = legeKontoAn()
+                val knopf = neuerSperrLinkToken(k.email)
+                seite("/sperren?t=$knopf").zeigt(
+                    "Gerät sperren",
+                    "Mit dem Knopf sperrst du das Gerät, das mit deinem Digiro-Konto verbunden ist. " +
+                        "Danach muss es sich neu anmelden.",
+                )
+                seite("/sperren?t=" + "A".repeat(43)).zeigt("Ungültiger Sperr-Link", "Dieser Sperr-Link ist ungültig. $hinweis")
+                seite("/sperren?t=zu-kurz").zeigt("Ungültiger Sperr-Link", "Dieser Sperr-Link ist ungültig. $hinweis")
+                formular("/sperren", "t", knopf).zeigt(
+                    "Gerät gesperrt",
+                    "Das Gerät kann nicht mehr auf dein Konto zugreifen. Du bekommst eine E-Mail. " +
+                        "Melde dich in der App auf einem Gerät neu an, wenn du weitermachen möchtest.",
+                )
+                formular("/sperren", "t", knopf).zeigt(
+                    "Sperr-Link bereits verwendet",
+                    "Dieser Sperr-Link wurde bereits verwendet. $hinweis",
+                )
+                seite("/sperren?t=$knopf").zeigt(
+                    "Sperr-Link bereits verwendet",
+                    "Dieser Sperr-Link wurde bereits verwendet. $hinweis",
+                )
+                val alt = neuerSperrLinkToken(k.email)
+                env.uhr.vor(30.minutes + 1.seconds)
+                seite("/sperren?t=$alt").zeigt("Sperr-Link abgelaufen", "Dieser Sperr-Link ist abgelaufen. $hinweis")
+                formular("/sperren", "t", alt).zeigt("Sperr-Link abgelaufen", "Dieser Sperr-Link ist abgelaufen. $hinweis")
+                val ohneGeraet = neuerSperrLinkToken(k.email)
+                formular("/sperren", "t", ohneGeraet).zeigt(
+                    "Nichts gesperrt",
+                    "Für diesen Sperr-Link ist kein zu sperrendes Gerät mehr gebunden. Der Sperr-Link ist jetzt verbraucht.",
+                )
+            }
+        }
     })

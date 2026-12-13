@@ -1,3 +1,4 @@
+import 'package:digiro/src/konto/biometrie.dart';
 import 'package:digiro/src/konto/ergebnis.dart';
 import 'package:digiro/src/konto/geraetespeicher.dart';
 import 'package:digiro/src/konto/sitzung.dart';
@@ -294,6 +295,96 @@ void main() {
       inHintergrund(tester.binding);
       zurueck(tester.binding);
       expect(s.zustand, isA<Gesperrt>());
+    });
+  });
+
+  group('REQ-002 K14: Dienst nicht erreichbar beim Entsperren', () {
+    test('REQ-002 K14: ein Serverfehler entsperrt mit den gespeicherten Daten '
+        'und eigenem Hinweis, nicht "Keine Verbindung"', () async {
+      api.kontoAntwort = const ApiFehler('nicht_verfuegbar');
+      final s = neueSitzung(api);
+      await s.starten();
+      await s.pinPruefen(testPin);
+      expect(s.zustand, isA<Entsperrt>());
+      expect(s.kontodaten?.email, 'anna@example.org');
+      expect(s.hinweis, isNotNull);
+      expect(s.hinweis, isNot(SitzungsHinweis.keineVerbindung));
+      expect(s.hinweis?.name, 'dienstNichtErreichbar');
+      expect(
+        (await speicherInhalt())[schluesselKontodaten],
+        contains('anna@example.org'),
+      );
+    });
+
+    test('REQ-002 K12: ohne Verbindung bleibt es beim Hinweis "keine '
+        'Verbindung"', () async {
+      api.kontoAntwort = const KeineVerbindung();
+      final s = neueSitzung(api);
+      await s.starten();
+      await s.pinPruefen(testPin);
+      expect(s.hinweis, SitzungsHinweis.keineVerbindung);
+    });
+  });
+
+  group('REQ-002 K15: Biometrie einschalten zählt als PIN-Eingabe', () {
+    Future<Sitzung> entsperrt(FakeBiometrie bio) async {
+      final s = neueSitzung(api, biometrie: bio);
+      await s.starten();
+      await s.pinPruefen(testPin);
+      expect(s.zustand, isA<Entsperrt>());
+      return s;
+    }
+
+    test('REQ-002 K15: falsche PINs im Dialog werden persistent gezählt, eine '
+        'richtige setzt zurück', () async {
+      final bio = FakeBiometrie();
+      final s = await entsperrt(bio);
+      expect(await s.biometrieEinschalten('999998'), isNull);
+      expect(await s.biometrieEinschalten('999998'), isNull);
+      expect((await speicherInhalt())[schluesselFehlversuche], '2');
+      expect(bio.aufrufe, isEmpty);
+      expect(await s.biometrieEinschalten(testPin), BioErgebnis.erfolg);
+      expect((await speicherInhalt())[schluesselFehlversuche], '0');
+    });
+
+    test('REQ-002 K10, K15: fünf falsche PINs beim Einschalten lösen die '
+        'Selbstsperre aus', () async {
+      final bio = FakeBiometrie();
+      final s = await entsperrt(bio);
+      for (var i = 0; i < 4; i++) {
+        expect(await s.biometrieEinschalten('999998'), isNull);
+      }
+      expect(api.selbstSperrenAufrufe, 0);
+      expect(await s.biometrieEinschalten('999998'), isNull);
+      expect(api.selbstSperrenAufrufe, 1);
+      expect(s.zustand, isA<OhneKonto>());
+      expect(await speicherInhalt(), isEmpty);
+      expect(bio.aufrufe, isEmpty);
+    });
+
+    test('REQ-002 K11, K15: Fehlversuche beim Einschalten und beim Entsperren '
+        'zählen gemeinsam', () async {
+      final s = await entsperrt(FakeBiometrie());
+      await s.biometrieEinschalten('999998');
+      await s.biometrieEinschalten('999998');
+      await s.biometrieEinschalten('999998');
+      final neu = neueSitzung(api);
+      await neu.starten();
+      expect((await speicherInhalt())[schluesselFehlversuche], '3');
+    });
+
+    test('REQ-002 K10, K15: ohne Netz bleibt die Selbstsperre ausstehend, '
+        'Token und Merker bleiben', () async {
+      api.selbstSperrenAntworten = [const KeineVerbindung<void>()];
+      final s = await entsperrt(FakeBiometrie());
+      for (var i = 0; i < 5; i++) {
+        await s.biometrieEinschalten('999998');
+      }
+      expect(s.zustand, isA<SelbstsperreAusstehend>());
+      expect(await speicherInhalt(), {
+        schluesselToken: 'tok-1',
+        schluesselSelbstsperre: 'true',
+      });
     });
   });
 }

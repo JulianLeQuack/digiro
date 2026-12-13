@@ -100,6 +100,23 @@ class KonfigurationTest :
             }
         }
 
+        listOf("DIGIRO_NUTZUNGSBEDINGUNGEN_URL", "DIGIRO_DATENSCHUTZ_URL").forEach { name ->
+            test("REQ-001 K30: $name ohne https:// bricht den Start ab, die Meldung nennt den Namen, nicht den Wert") {
+                listOf(
+                    "http://digiro.example/recht",
+                    "ftp://digiro.example/recht",
+                    "digiro.example/recht",
+                    "//digiro.example/recht",
+                    "https://",
+                    "kein url mit leerzeichen",
+                ).forEach { url ->
+                    val meldung = scheitert(PFLICHT + (name to url))
+                    meldung shouldContain name
+                    meldung shouldNotContain url
+                }
+            }
+        }
+
         test("REQ-003 K3: DIGIRO_OEFFENTLICHE_URL ist nur ein Hostname, optional mit Port") {
             listOf("digiro.example", "digiro.example:8443", "localhost", "app.digiro.eu").forEach {
                 Konfiguration.ausUmgebung(PFLICHT + ("DIGIRO_OEFFENTLICHE_URL" to it)).oeffentlicheUrl shouldBe it

@@ -138,3 +138,6 @@ Backend: `test` 103 Tests, 98 grün; `acceptanceTest` 96 Tests, 95 grün; Covera
 - Eingabefelder bekommen eine eigene `Semantics`-Beschriftung (`beschriftet`), weil der Semantik-Knoten des `TextField` das `labelText` sonst nicht trägt.
 - Offen: PBKDF2 mit 100 000 Iterationen läuft synchron auf dem UI-Thread (Messung auf dem Gerät, ggf. Isolate); Rechtstext-URLs sind nur Text (kein `url_launcher`, keine neue Abhängigkeit ohne ADR).
 - `make check`: grün bis `make build`; der Android-Build scheitert mit "No Android SDK found" (Umgebung, nicht umgangen).
+
+## Nachtrag test-engineer (Review-Befunde)
+- Neue rote Tests: REQ-002 K10/K15 (`sitzung_test.dart`, `start_einstellungen_seite_test.dart`: `biometrieEinschalten` zählt Fehlversuche persistent, fünf falsche lösen die Selbstsperre aus), REQ-002 K14 (ApiFehler beim Laden: eigener Hinweis; Name des Enum-Werts im Test: `SitzungsHinweis.dienstNichtErreichbar`, Text "Dienst gerade nicht erreichbar"), REQ-003 Sperrseiten wörtlich (`SperrlinkAcceptanceTest`), REQ-001 K18 Reservierung bleibt nach spätem Versand (`VersandfehlerAcceptanceTest`), `DIGIRO_NUTZUNGSBEDINGUNGEN_URL`/`DIGIRO_DATENSCHUTZ_URL` ohne https (`KonfigurationTest`), Körper über 16 KB (genau 16384 Byte noch gelesen, 16385 ergibt 413; `FehlerbehandlungTest`). Umbenannt: "REQ-019 K2-K5, REQ-003 K4: …".
