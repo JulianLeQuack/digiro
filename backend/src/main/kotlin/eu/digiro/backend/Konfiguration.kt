@@ -92,6 +92,10 @@ object Konfiguration {
         pruefe("DIGIRO_SMTP_PORT", smtpPort != null && smtpPort in 1..MAX_PORT)
         val smsUrl = parseUri(v("DIGIRO_SMS_API_URL"))
         pruefe("DIGIRO_SMS_API_URL", smsUrl != null && smsUrl.scheme == "https" && !smsUrl.host.isNullOrBlank())
+        listOf("DIGIRO_NUTZUNGSBEDINGUNGEN_URL", "DIGIRO_DATENSCHUTZ_URL").forEach { name ->
+            val uri = parseUri(v(name))
+            pruefe(name, uri != null && uri.scheme == "https" && !uri.host.isNullOrBlank())
+        }
         check(unzulaessig.isEmpty()) { "Unzulässige Werte in: ${unzulaessig.joinToString(", ")}" }
 
         val smtp =

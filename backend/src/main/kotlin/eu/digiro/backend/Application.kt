@@ -2,6 +2,7 @@ package eu.digiro.backend
 
 import eu.digiro.backend.datenbank.Datenbank
 import eu.digiro.backend.konto.AnfrageFehler
+import eu.digiro.backend.konto.AnfrageZuGross
 import eu.digiro.backend.konto.Aufraeumen
 import eu.digiro.backend.konto.GERAET_AUTH
 import eu.digiro.backend.konto.KontoDienst
@@ -46,6 +47,7 @@ data class Health(
     val status: String,
 )
 
+private const val STACK_FRAMES = 5
 private const val KONTO_PFAD = "/v1/konto"
 private val AUFRAEUM_ABSTAND = 10.minutes
 
@@ -78,13 +80,20 @@ fun Application.module(abh: Abhaengigkeiten) {
             proceed()
         } catch (e: CancellationException) {
             throw e
+        } catch (_: AnfrageZuGross) {
+            call.antwort(fehler(HttpStatusCode.PayloadTooLarge, "anfrage_zu_gross"))
         } catch (_: AnfrageFehler) {
             call.antwort(fehler(HttpStatusCode.BadRequest, "anfrage_ungueltig"))
         } catch (e: SQLException) {
             log.error("Datenbank nicht erreichbar oder Anfrage fehlgeschlagen: SQLState={}", e.sqlState)
             call.antwort(fehler(HttpStatusCode.ServiceUnavailable, "nicht_verfuegbar"))
         } catch (e: Exception) {
-            log.error("Unbehandelter Fehler: {}", e::class.qualifiedName)
+            // Nie die Meldung loggen (kann Eingaben enthalten): Klasse und oberste Stack-Frames genügen.
+            log.error(
+                "Unbehandelter Fehler: {} bei {}",
+                e::class.qualifiedName,
+                e.stackTrace.take(STACK_FRAMES).joinToString(" <- "),
+            )
             call.antwort(fehler(HttpStatusCode.InternalServerError, "intern"))
         }
     }

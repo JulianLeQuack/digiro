@@ -297,7 +297,7 @@ class KontoDienst(
 
     /**
      * Versendet parallel mit festem Budget (design.md, "Versand und Antwortzeiten"). Was bis dahin nicht bestätigt ist,
-     * gilt als Versandfehler: Reservierung zurücknehmen, 503. Jede Antwort kommt frühestens nach der Mindestantwortzeit.
+     * gilt als Versandfehler (503); die Reservierung wird nur bei bestätigtem Fehler zurückgenommen. Jede Antwort kommt frühestens nach der Mindestantwortzeit.
      */
     private suspend fun versendeUndAntworte(
         startNanos: Long,
@@ -309,7 +309,11 @@ class KontoDienst(
         val auftraege = nachrichten.map { (kanal, n) -> kanal to scope.async { versendeEine(n) } }
         withTimeoutOrNull(abh.versandbudget) { auftraege.forEach { it.second.await() } }
         val gescheitert = auftraege.filter { (_, job) -> !(job.isCompleted && !job.isCancelled && job.await()) }
-        gescheitert.forEach { (kanal, _) -> hashes[kanal]?.let { nimmReservierungZurueck(it, reserviertAm) } }
+        // Nur ein bestätigter Fehler nimmt die Reservierung zurück. Läuft der Versand nach dem Budget noch, kann die
+        // Nachricht später ankommen; die Reservierung bleibt, damit das Limit nicht umgangen wird (REQ-001 K18).
+        gescheitert
+            .filter { (_, job) -> job.isCompleted && !job.isCancelled }
+            .forEach { (kanal, _) -> hashes[kanal]?.let { nimmReservierungZurueck(it, reserviertAm) } }
         val resp =
             if (gescheitert.isEmpty()) {
                 Resp(

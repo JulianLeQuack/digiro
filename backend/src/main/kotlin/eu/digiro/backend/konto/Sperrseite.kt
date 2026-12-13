@@ -143,7 +143,7 @@ class Sperrseite(
                 "<meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">\n" +
                 "<title>$titel</title>\n</head>\n<body>\n<main>\n<h1>$titel</h1>\n<p>$absatz</p>\n$formular</main>\n</body>\n</html>\n"
 
-        private const val APP_HINWEIS = "Öffne die App und wähle „Gerät verloren?“, um einen neuen SperrlinkZeile anzufordern."
+        private const val APP_HINWEIS = "Öffne die App und wähle „Gerät verloren?“, um einen neuen Sperr-Link anzufordern."
 
         /** HTML der Seite; [token] wird nur für den Knopf übernommen und ist dann schon formatgeprüft. */
         internal fun html(
@@ -172,20 +172,20 @@ class Sperrseite(
                 Seite.KEIN_GERAET -> {
                     seite(
                         "Nichts gesperrt",
-                        "Für diesen SperrlinkZeile ist kein zu sperrendes Gerät mehr gebunden. Der SperrlinkZeile ist jetzt verbraucht.",
+                        "Für diesen Sperr-Link ist kein zu sperrendes Gerät mehr gebunden. Der Sperr-Link ist jetzt verbraucht.",
                     )
                 }
 
                 Seite.BEREITS_VERWENDET -> {
-                    seite("SperrlinkZeile bereits verwendet", "Dieser SperrlinkZeile wurde bereits verwendet. $APP_HINWEIS")
+                    seite("Sperr-Link bereits verwendet", "Dieser Sperr-Link wurde bereits verwendet. $APP_HINWEIS")
                 }
 
                 Seite.ABGELAUFEN -> {
-                    seite("SperrlinkZeile abgelaufen", "Dieser SperrlinkZeile ist abgelaufen. $APP_HINWEIS")
+                    seite("Sperr-Link abgelaufen", "Dieser Sperr-Link ist abgelaufen. $APP_HINWEIS")
                 }
 
                 Seite.UNGUELTIG -> {
-                    seite("Ungültiger SperrlinkZeile", "Dieser SperrlinkZeile ist ungültig. $APP_HINWEIS")
+                    seite("Ungültiger Sperr-Link", "Dieser Sperr-Link ist ungültig. $APP_HINWEIS")
                 }
             }
     }
