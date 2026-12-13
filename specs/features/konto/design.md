@@ -208,7 +208,7 @@ Eingaberegeln (Backend und App gleich, Backend maßgeblich):
 
 Zweiter Speicherbereich `storageNamespace: 'digiro_bio'` mit einem Zufallswert, biometrisch geschützt: Android `AndroidOptions.biometric(enforceBiometrics: true, biometricType: strongBiometricOnly, requireBiometricsPerOperation: true, resetOnError: false)`, iOS `accessControlFlags: [biometryCurrentSet]`, `accessibility: unlocked_this_device`. Hauptbereich iOS ebenfalls `unlocked_this_device` (kein iCloud-Abgleich, nicht im Backup); Android-Backup ist schon abgeschaltet.
 
-PBKDF2-Iterationen: Startwert 100 000; die Umsetzung misst auf einem Mittelklasse-Android-Gerät und senkt den Wert, bis eine Prüfung höchstens 500 ms dauert. Der Wert steht im gespeicherten Hash, spätere Änderungen bleiben lesbar. Die Berechnung läuft per `Isolate.run`, damit die Oberfläche nicht einfriert. Die Messung erfolgt bei der manuellen Prüfung (T48).
+PBKDF2-Iterationen: Startwert 100 000; die Umsetzung misst auf einem Mittelklasse-Android-Gerät und senkt den Wert, bis eine Prüfung höchstens 500 ms dauert. Der Wert steht im gespeicherten Hash, spätere Änderungen bleiben lesbar. Die Berechnung läuft vorerst synchron; die Messung erfolgt bei der manuellen Prüfung (T48). Ist sie zu langsam, wird sie per `Isolate.run` ausgelagert (dann brauchen die Widget-Tests einen injizierbaren Hasher oder `tester.runAsync`).
 
 ## Fehlerbehandlung
 | Fehlerfall | Erkennung | Reaktion | REQ |
