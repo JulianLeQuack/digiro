@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:digiro/src/konto/biometrie.dart';
+import 'package:digiro/src/konto/eingaben.dart';
 import 'package:digiro/src/konto/ergebnis.dart';
 import 'package:digiro/src/konto/geraetespeicher.dart';
 import 'package:digiro/src/konto/konto_api.dart';
@@ -198,42 +199,123 @@ class Sitzung extends ChangeNotifier {
   }
 
   /// Schließt Registrierung oder Anmeldung ab: speichert Token, PIN-Prüfwert
-  /// und Kontodaten aus [bindung] und entsperrt (REQ-001 K7, REQ-019 K1).
-  ///
-  /// Stummel für T43 bis T46; die Umsetzung folgt mit den Seiten-Tests.
-  Future<void> binden(Bindung bindung, String pin) =>
-      throw UnimplementedError();
+  /// und Kontodaten aus [bindung] und entsperrt (REQ-001 K6, K7, REQ-019 K1).
+  /// Ein früherer Merker der Selbstsperre wird dabei gelöscht.
+  Future<void> binden(Bindung bindung, String pin) async {
+    if (Eingaben.pruefePin(pin) != null) {
+      throw ArgumentError('Ungültige PIN');
+    }
+    try {
+      await _allesLoeschen();
+      await speicher.tokenSetzen(bindung.geraeteToken);
+      await speicher.pinHashSetzen(PinHash.erzeugen(pin));
+      await speicher.pinFehlversucheSetzen(0);
+      await speicher.kontodatenSetzen(bindung.konto);
+      _kontodaten = bindung.konto;
+      _hinweis = null;
+      _setze(const Entsperrt(offline: false));
+    } on Exception catch (e) {
+      await _speicherDefekt(e);
+    }
+  }
 
-  /// Meldet das Gerät ab (REQ-003 K1, K14).
-  ///
-  /// Stummel für T44; die Umsetzung folgt mit den Seiten-Tests.
-  Future<AbmeldeErgebnis> abmelden() => throw UnimplementedError();
+  /// Meldet das Gerät ab (REQ-003 K1, K14). Erst nach 204 oder 401 werden
+  /// alle Daten gelöscht; ohne Verbindung bleibt alles wie es ist.
+  Future<AbmeldeErgebnis> abmelden() async {
+    try {
+      final token = await speicher.token();
+      if (token == null) throw const FormatException('Token fehlt');
+      switch (await api.abmelden(token)) {
+        case Erfolg() || NichtGebunden():
+          await _allesLoeschen();
+          _hinweis = null;
+          _setze(const OhneKonto());
+          return AbmeldeErgebnis.erledigt;
+        case KeineVerbindung():
+          return AbmeldeErgebnis.keineVerbindung;
+        case ApiFehler():
+          return AbmeldeErgebnis.fehlgeschlagen;
+      }
+    } on Exception catch (e) {
+      await _speicherDefekt(e);
+      return AbmeldeErgebnis.fehlgeschlagen;
+    }
+  }
 
   /// Ob die Seiten Biometrie anbieten: Gerät unterstützt sie und die Person
   /// hat sie eingeschaltet (REQ-002 K6, K7).
-  ///
-  /// Stummel für T44.
-  Future<bool> biometrieAngeboten() => throw UnimplementedError();
+  Future<bool> biometrieAngeboten() async {
+    try {
+      return await speicher.biometrieAn() && await biometrie.verfuegbar();
+    } on Exception catch (e) {
+      await _speicherDefekt(e);
+      return false;
+    }
+  }
 
   /// Entsperrt mit Biometrie. [BioErgebnis.abgebrochen],
   /// [BioErgebnis.fehlgeschlagen] und [BioErgebnis.nichtVerfuegbar] lassen die
   /// App gesperrt (PIN, K7); [BioErgebnis.merkmaleGeaendert] schaltet
   /// Biometrie aus und setzt den Hinweis (K8).
-  ///
-  /// Stummel für T44.
-  Future<BioErgebnis> mitBiometrieEntsperren() => throw UnimplementedError();
+  Future<BioErgebnis> mitBiometrieEntsperren() async {
+    if (_zustand is! Gesperrt || _beschaeftigt) {
+      return BioErgebnis.fehlgeschlagen;
+    }
+    _beschaeftigt = true;
+    try {
+      final ergebnis = await biometrie.entsperren();
+      switch (ergebnis) {
+        case BioErgebnis.erfolg:
+          await speicher.pinFehlversucheSetzen(0);
+          _verbleibend = maxFehlversuche;
+          await _entsperren();
+        case BioErgebnis.merkmaleGeaendert:
+          await biometrie.ausschalten();
+          await speicher.biometrieAnSetzen(an: false);
+          _hinweis = SitzungsHinweis.biometrieGeaendert;
+          notifyListeners();
+        case BioErgebnis.abgebrochen ||
+            BioErgebnis.fehlgeschlagen ||
+            BioErgebnis.nichtVerfuegbar:
+          break;
+      }
+      return ergebnis;
+    } on Exception catch (e) {
+      await _speicherDefekt(e);
+      return BioErgebnis.fehlgeschlagen;
+    } finally {
+      _beschaeftigt = false;
+    }
+  }
 
   /// Schaltet Biometrie ein; verlangt die PIN der Person (REQ-002 K5). Gibt
   /// null zurück, wenn die PIN falsch war.
-  ///
-  /// Stummel für T44.
-  Future<BioErgebnis?> biometrieEinschalten(String pin) =>
-      throw UnimplementedError();
+  Future<BioErgebnis?> biometrieEinschalten(String pin) async {
+    try {
+      final gespeichert = await speicher.pinHash();
+      if (gespeichert == null) throw const FormatException('Prüfwert fehlt');
+      if (!PinHash.pruefen(pin, gespeichert)) return null;
+      final ergebnis = await biometrie.einschalten();
+      if (ergebnis == BioErgebnis.erfolg) {
+        await speicher.biometrieAnSetzen(an: true);
+      }
+      return ergebnis;
+    } on Exception catch (e) {
+      await _speicherDefekt(e);
+      return null;
+    }
+  }
 
   /// Schaltet Biometrie aus.
-  ///
-  /// Stummel für T44.
-  Future<void> biometrieAusschalten() => throw UnimplementedError();
+  Future<void> biometrieAusschalten() async {
+    try {
+      await biometrie.ausschalten();
+      await speicher.biometrieAnSetzen(an: false);
+    } on Exception catch (e) {
+      await _speicherDefekt(e);
+    }
+    notifyListeners();
+  }
 
   @override
   void dispose() {
