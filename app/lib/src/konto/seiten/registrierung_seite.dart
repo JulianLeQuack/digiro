@@ -235,6 +235,7 @@ class _RegistrierungSeiteState extends State<RegistrierungSeite> {
     String titel, {
     required bool wert,
     required ValueChanged<bool> geaendert,
+    String? url,
   }) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -247,6 +248,13 @@ class _RegistrierungSeiteState extends State<RegistrierungSeite> {
           title: Text(titel),
           onChanged: (v) => setState(() => geaendert(v ?? false)),
         ),
+        if (url != null)
+          // Kopierbar; der Knoten wird für Screenreader als Text gelesen,
+          // ohne zusätzliche Tap-Fläche.
+          Semantics(
+            label: url,
+            child: ExcludeSemantics(child: SelectableText(url)),
+          ),
         feldFehler(context, schluessel, _fehler[schluessel]),
       ],
     );
@@ -289,7 +297,8 @@ class _RegistrierungSeiteState extends State<RegistrierungSeite> {
           nb == null
               ? 'Ich akzeptiere die Nutzungsbedingungen.'
               : 'Ich akzeptiere die Nutzungsbedingungen (Version '
-                    '${nb.version}, ${nb.url}).',
+                    '${nb.version}).',
+          url: nb?.url,
           wert: _nutzungsbedingungen,
           geaendert: (v) => _nutzungsbedingungen = v,
         ),
@@ -298,7 +307,8 @@ class _RegistrierungSeiteState extends State<RegistrierungSeite> {
           ds == null
               ? 'Ich habe den Datenschutzhinweis zur Kenntnis genommen.'
               : 'Ich habe den Datenschutzhinweis zur Kenntnis genommen '
-                    '(Version ${ds.version}, ${ds.url}).',
+                    '(Version ${ds.version}).',
+          url: ds?.url,
           wert: _datenschutz,
           geaendert: (v) => _datenschutz = v,
         ),

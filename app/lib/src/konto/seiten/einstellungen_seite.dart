@@ -53,6 +53,9 @@ class _EinstellungenSeiteState extends State<EinstellungenSeite> {
     );
     if (!mounted || ergebnis == null) return;
     setState(() => _an = ergebnis == _PinDialog.eingeschaltet);
+    if (ergebnis == _PinDialog.pinFalsch) {
+      setState(() => _meldung = 'Die PIN ist falsch.');
+    }
     if (ergebnis == _PinDialog.nichtMoeglich) {
       setState(
         () => _meldung =
@@ -122,6 +125,9 @@ class _PinDialog extends StatefulWidget {
   /// Ergebnis: PIN richtig, aber Biometrie nicht einschaltbar.
   static const String nichtMoeglich = 'nicht-moeglich';
 
+  /// Ergebnis: falsche PIN (zählt als Fehlversuch, REQ-002 K15).
+  static const String pinFalsch = 'pin-falsch';
+
   /// Ergebnis: von der Person abgebrochen.
   static const String abgebrochen = 'abgebrochen';
 
@@ -131,7 +137,6 @@ class _PinDialog extends StatefulWidget {
 
 class _PinDialogState extends State<_PinDialog> {
   final _pin = TextEditingController();
-  String? _meldung;
   bool _laeuft = false;
 
   @override
@@ -146,11 +151,7 @@ class _PinDialogState extends State<_PinDialog> {
     final ergebnis = await widget.sitzung.biometrieEinschalten(_pin.text);
     if (!mounted) return;
     if (ergebnis == null) {
-      setState(() {
-        _laeuft = false;
-        _pin.clear();
-        _meldung = 'Die PIN ist falsch.';
-      });
+      Navigator.of(context).pop(_PinDialog.pinFalsch);
       return;
     }
     Navigator.of(context).pop(switch (ergebnis) {
@@ -179,7 +180,6 @@ class _PinDialogState extends State<_PinDialog> {
               beschriftung: 'PIN',
               onSubmitted: (_) => _bestaetigen(),
             ),
-            if (_meldung != null) meldungsBox(context, _meldung!),
           ],
         ),
       ),

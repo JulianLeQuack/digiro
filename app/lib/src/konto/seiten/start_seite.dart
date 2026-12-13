@@ -38,8 +38,11 @@ class StartSeite extends StatelessWidget {
             if (offline)
               meldungsBox(
                 context,
-                'Keine Verbindung. Angezeigt werden die zuletzt geladenen '
-                'Daten.',
+                sitzung.hinweis == SitzungsHinweis.dienstNichtErreichbar
+                    ? 'Dienst gerade nicht erreichbar. Angezeigt werden die '
+                          'zuletzt geladenen Daten.'
+                    : 'Keine Verbindung. Angezeigt werden die zuletzt '
+                          'geladenen Daten.',
               ),
             if (konto != null) ...[
               Text(

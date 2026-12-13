@@ -48,6 +48,10 @@ enum SitzungsHinweis {
   /// Entsperrt ohne Netz: "Keine Verbindung".
   keineVerbindung,
 
+  /// Entsperrt, aber das Backend antwortete mit einem Fehler: "Dienst gerade
+  /// nicht erreichbar" (REQ-002 K14).
+  dienstNichtErreichbar,
+
   /// Biometrische Merkmale haben sich geändert (REQ-002 K8): PIN verlangen.
   biometrieGeaendert,
 }
@@ -294,7 +298,22 @@ class Sitzung extends ChangeNotifier {
     try {
       final gespeichert = await speicher.pinHash();
       if (gespeichert == null) throw const FormatException('Prüfwert fehlt');
-      if (!PinHash.pruefen(pin, gespeichert)) return null;
+      // Wie bei `pinPruefen`: Der Zähler steht vor der Prüfung im Speicher und
+      // zählt gemeinsam mit dem Entsperren (REQ-002 K10, K11, K15).
+      final n = await speicher.pinFehlversuche() + 1;
+      await speicher.pinFehlversucheSetzen(n);
+      if (!PinHash.pruefen(pin, gespeichert)) {
+        if (n >= maxFehlversuche) {
+          _verbleibend = 0;
+          await _selbstsperre();
+        } else {
+          _verbleibend = maxFehlversuche - n;
+          notifyListeners();
+        }
+        return null;
+      }
+      await speicher.pinFehlversucheSetzen(0);
+      _verbleibend = maxFehlversuche;
       final ergebnis = await biometrie.einschalten();
       if (ergebnis == BioErgebnis.erfolg) {
         await speicher.biometrieAnSetzen(an: true);
@@ -332,11 +351,15 @@ class Sitzung extends ChangeNotifier {
         _kontodaten = wert;
         _hinweis = null;
         _setze(const Entsperrt(offline: false));
-      case KeineVerbindung() || ApiFehler():
-        // Ohne Netz (oder bei einem Serverfehler) mit den zuletzt geladenen
-        // Daten weiterarbeiten (REQ-002 K12).
+      case KeineVerbindung():
+        // Ohne Netz mit den zuletzt geladenen Daten weiterarbeiten (K12).
         _kontodaten = await speicher.kontodaten();
         _hinweis = SitzungsHinweis.keineVerbindung;
+        _setze(const Entsperrt(offline: true));
+      case ApiFehler():
+        // Das Backend ist erreichbar, aber gestört (K14).
+        _kontodaten = await speicher.kontodaten();
+        _hinweis = SitzungsHinweis.dienstNichtErreichbar;
         _setze(const Entsperrt(offline: true));
       case NichtGebunden():
         await _allesLoeschen();

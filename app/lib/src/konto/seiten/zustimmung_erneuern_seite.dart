@@ -40,6 +40,7 @@ class _ZustimmungErneuernSeiteState extends State<ZustimmungErneuernSeite> {
     String titel, {
     required bool wert,
     required ValueChanged<bool> geaendert,
+    String? url,
   }) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -52,6 +53,13 @@ class _ZustimmungErneuernSeiteState extends State<ZustimmungErneuernSeite> {
           title: Text(titel),
           onChanged: (v) => setState(() => geaendert(v ?? false)),
         ),
+        if (url != null)
+          // Kopierbar; der Knoten wird für Screenreader als Text gelesen,
+          // ohne zusätzliche Tap-Fläche.
+          Semantics(
+            label: url,
+            child: ExcludeSemantics(child: SelectableText(url)),
+          ),
         feldFehler(
           context,
           schluessel,
@@ -74,15 +82,16 @@ class _ZustimmungErneuernSeiteState extends State<ZustimmungErneuernSeite> {
         ),
         _haken(
           'zustimmungNutzungsbedingungen',
-          'Ich akzeptiere die Nutzungsbedingungen (Version ${nb.version}, '
-              '${nb.url}).',
+          'Ich akzeptiere die Nutzungsbedingungen (Version ${nb.version}).',
+          url: nb.url,
           wert: _nutzungsbedingungen,
           geaendert: (v) => _nutzungsbedingungen = v,
         ),
         _haken(
           'zustimmungDatenschutz',
           'Ich habe den Datenschutzhinweis zur Kenntnis genommen (Version '
-              '${ds.version}, ${ds.url}).',
+              '${ds.version}).',
+          url: ds.url,
           wert: _datenschutz,
           geaendert: (v) => _datenschutz = v,
         ),
