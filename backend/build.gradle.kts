@@ -28,17 +28,25 @@ dependencyLocking {
 
 val ktorVersion = "3.6.2"
 val kotestVersion = "6.2.7"
+val flywayVersion = "13.14.0"
 
 dependencies {
     implementation("io.ktor:ktor-server-core:$ktorVersion")
     implementation("io.ktor:ktor-server-netty:$ktorVersion")
     implementation("io.ktor:ktor-server-content-negotiation:$ktorVersion")
     implementation("io.ktor:ktor-serialization-kotlinx-json:$ktorVersion")
+    implementation("io.ktor:ktor-server-auth:$ktorVersion")
     implementation("ch.qos.logback:logback-classic:1.6.8")
+    implementation("org.postgresql:postgresql:42.7.15")
+    implementation("org.flywaydb:flyway-core:$flywayVersion")
+    implementation("org.flywaydb:flyway-database-postgresql:$flywayVersion")
+    implementation("org.eclipse.angus:angus-mail:2.0.5")
 
     testImplementation("io.ktor:ktor-server-test-host:$ktorVersion")
     testImplementation("io.kotest:kotest-runner-junit5:$kotestVersion")
     testImplementation("io.kotest:kotest-property:$kotestVersion")
+    testImplementation(platform("io.zonky.test.postgres:embedded-postgres-binaries-bom:18.7.0"))
+    testImplementation("io.zonky.test:embedded-postgres:2.2.3")
 }
 
 ktlint {
