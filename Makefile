@@ -37,5 +37,6 @@ build-ios:      ## iOS-Build ohne Signierung, nur auf macOS (läuft in der CI)
 
 spec-check:     ## Specs gültig, jedes aktive Requirement und jeder behobene Bug hat einen Test
 > @python3 scripts/check_specs.py
+> @python3 -m unittest discover -s scripts/tests -q
 
 check: spec-check lint format-check test acceptance build  ## alles, was vor einem PR grün sein muss

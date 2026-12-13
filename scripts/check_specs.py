@@ -3,7 +3,7 @@
 
 Checks specs/features/**/spec.md and specs/bugs/BUG-*.md against the rules in specs/README.md:
 - every REQ-ID and BUG-ID is unique; every status is valid
-- approved/active requirements have no open [KLÄREN ...] and at least one SOLL criterion
+- approved/active requirements have no open [KLÄREN ...] (outside inline code) and at least one SOLL criterion
 - every active requirement has a test that names its ID (unless `Verifikation: manual`)
 - every fixed bug has a regression test that names its BUG-ID
 Warnings: approved/active requirements without a FALLS (error-case) criterion,
@@ -24,6 +24,7 @@ SECTION_END = re.compile(r"^#{1,3}\s")
 STATUS = re.compile(r"^\s*Status:\s*(\S+)", re.IGNORECASE)
 MANUAL = re.compile(r"^\s*Verifikation:\s*manual", re.IGNORECASE)
 CLARIFY = "[KLÄREN"
+INLINE_CODE = re.compile(r"`[^`]*`")  # `[KLÄREN: …]` in backticks only mentions the marker
 CRITERION = re.compile(r"\bSOLL\b")
 ERROR_CASE = re.compile(r"\bFALLS\b.*\bSOLL\b")
 REQ_REF = re.compile(r"\bREQ-\d+\b")
@@ -35,6 +36,10 @@ SKIP_DIRS = {".git", "specs", "node_modules", "build", "dist", "target", "out", 
 REQ_STATUSES = {"draft", "approved", "active", "deprecated"}
 BUG_STATUSES = {"open", "fixed", "wontfix"}
 MAX_BYTES = 2_000_000
+
+
+def has_open_clarify(line: str) -> bool:
+    return CLARIFY in INLINE_CODE.sub("", line)
 
 
 def parse_requirements(features_dir: Path, errors, warnings):
@@ -55,7 +60,7 @@ def parse_requirements(features_dir: Path, errors, warnings):
             if current and SECTION_END.match(line):
                 current = None
             if current is None:
-                if CLARIFY in line:
+                if has_open_clarify(line):
                     clarify_outside = True
                 continue
             r = reqs[current]
@@ -64,7 +69,7 @@ def parse_requirements(features_dir: Path, errors, warnings):
                 r["status"] = s.group(1).lower()
             if MANUAL.match(line):
                 r["manual"] = True
-            if CLARIFY in line:
+            if has_open_clarify(line):
                 r["clarify"] = True
             if CRITERION.search(line):
                 r["criteria"] += 1
