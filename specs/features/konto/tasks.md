@@ -74,11 +74,11 @@ App:
 - [x] T40: `Geraetespeicher` (REQ-002 K10-12, REQ-003 K1)
 - [x] T41: `Sitzung`: Zustände, PIN-Prüfung, Zähler, Selbstsperre mit Bestätigung, 5-Minuten-Regel, 401-Behandlung (REQ-002 K1-3, K9-13, REQ-003 K12)
 - [x] T42: `Biometrie` und `PlattformBiometrie` nach Ergebnis von T0b (REQ-002 K5-8) **Gerätenachweis T0b offen** (Fehlerzuordnung nach Quelltext von `flutter_secure_storage` 11.2.0, auf echtem Gerät unbestätigt; nativ T47 noch offen).
-- [ ] T43: Seiten Willkommen, Registrierung, Codes, PIN festlegen, Zustimmung erneuern (REQ-001)
-- [ ] T44: Seiten Entsperren, Start, Einstellungen (REQ-002, REQ-003 K1)
-- [ ] T45: Seiten Anmelden, Gerät verloren (REQ-019, REQ-003 K2, K8, K14)
-- [ ] T46: `app.dart` verdrahten; `DIGIRO_API_URL` per `--dart-define` (alle)
-- [ ] T47: Nativ: `MainActivity` als `FlutterFragmentActivity` mit `FLAG_SECURE`; iOS `SceneDelegate` mit deckender Ansicht, `NSFaceIDUsageDescription` (REQ-002 K4, K6)
+- [x] T43: Seiten Willkommen, Registrierung, Codes, PIN festlegen, Zustimmung erneuern (REQ-001)
+- [x] T44: Seiten Entsperren, Start, Einstellungen (REQ-002, REQ-003 K1)
+- [x] T45: Seiten Anmelden, Gerät verloren (REQ-019, REQ-003 K2, K8, K14)
+- [x] T46: `app.dart` verdrahten; `DIGIRO_API_URL` per `--dart-define` (alle)
+- [x] T47: Nativ: `MainActivity` als `FlutterFragmentActivity` mit `FLAG_SECURE`; iOS `SceneDelegate` mit deckender Ansicht, `NSFaceIDUsageDescription` (REQ-002 K4, K6) **Nur unter Linux nicht prüfbar**: Kotlin und Swift sind nicht kompiliert (Android-SDK fehlt, iOS nur auf macOS); `SceneDelegate`-Überschreibungen von `sceneWillResignActive`/`sceneDidBecomeActive` gegen `FlutterSceneDelegate` in der CI und in T48 prüfen. `INTERNET` fehlte im Release-Manifest und ist ergänzt.
 
 ## 3. Abschluss
 - [ ] T48: Manuelle Prüfung nach `design.md` (Tabelle "Nicht automatisierbar"): Android-Gerät oder Emulator und iOS-Gerät; Ergebnis im PR (REQ-002 K4, K6-8, REQ-003 K3, Artikel 14)
@@ -132,3 +132,9 @@ Backend: `test` 103 Tests, 98 grün; `acceptanceTest` 96 Tests, 95 grün; Covera
   - Wartezeit: bei Frist Sekunden (z. B. "42"), beim Limit lokale Uhrzeit ("11:07") aus `details['wartenBis']`; `zustimmung_veraltet`: `details['aktuell']` als Map im JSON-Format der Rechtstexte.
   - Hinweise als Text: "Keine Verbindung", "Bitte neu anmelden", "Gerät verloren?".
 - Nicht geprüft in Seiten-Tests: `selbstsperreWiederholen()` vor der Anmeldung (nur über `Sitzung`-Tests); Biometrie und Bankweiterleitung laufen manuell.
+
+## Nachtrag implementer (Seiten T43 bis T47)
+- Umgesetzt: alle Seiten in `app/lib/src/konto/seiten/` (gemeinsame Bausteine in `gemeinsam.dart`), `DigiroApp` mit Seitenwahl nach `Sitzung.zustand` (bei Zustandswechsel werden alle aufgelegten Seiten entfernt), `Sitzung.binden/abmelden/biometrieAngeboten/mitBiometrieEntsperren/biometrieEinschalten/biometrieAusschalten`, `main.dart` (`DIGIRO_API_URL` per `--dart-define`, nur `https://`, sonst Abbruch beim Start).
+- Eingabefelder bekommen eine eigene `Semantics`-Beschriftung (`beschriftet`), weil der Semantik-Knoten des `TextField` das `labelText` sonst nicht trägt.
+- Offen: PBKDF2 mit 100 000 Iterationen läuft synchron auf dem UI-Thread (Messung auf dem Gerät, ggf. Isolate); Rechtstext-URLs sind nur Text (kein `url_launcher`, keine neue Abhängigkeit ohne ADR).
+- `make check`: grün bis `make build`; der Android-Build scheitert mit "No Android SDK found" (Umgebung, nicht umgangen).
