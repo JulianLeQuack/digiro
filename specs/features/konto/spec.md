@@ -82,6 +82,8 @@ Akzeptanzkriterien:
 11. Das System SOLL die Zahl der Fehlversuche bei der App-PIN auch über einen Neustart der App hinweg zählen und erst nach einer richtigen Eingabe zurücksetzen.
 12. FALLS beim Entsperren keine Verbindung besteht, DANN SOLL das System das Entsperren trotzdem zulassen und nur die zuletzt geladenen Kontodaten mit dem Hinweis zeigen, dass keine Verbindung besteht.
 13. SOLANGE keine Verbindung besteht, SOLL das System Aktionen ablehnen, die eine Verbindung brauchen, und den Grund nennen.
+14. FALLS beim Entsperren eine Verbindung besteht, der Digiro-Dienst aber nicht antwortet oder einen Fehler meldet, DANN SOLL das System das Entsperren trotzdem zulassen und nur die zuletzt geladenen Kontodaten mit dem Hinweis zeigen, dass der Dienst gerade nicht erreichbar ist.
+15. Das System SOLL jede Eingabe der App-PIN, auch zum Einschalten der Biometrie, für die Fehlversuche nach Kriterium 10 und 11 mitzählen.
 
 ### REQ-003: Gerät sperren und abmelden
 Status: active
@@ -160,3 +162,4 @@ Keine. Festlegungen vom 2026-12-11 (Vorschläge vom Nutzer bestätigt):
 | 2026-12-11 | Nach Analyse: REQ-001 K28 ohne Codeversand, K30 (veraltete Fassung der Rechtstexte), K31 (Versandgrenze bei nur einem Empfänger); REQ-003 K3 an das beim Versand gebundene Gerät gekoppelt, K15 bis K17 (Versandfehler Sperr-Link, Versandfehler Benachrichtigung, kein Gerät mehr gebunden), überholte Annahme zu Versandgrenzen gestrichen (steht in K11); REQ-019 K8 verweist auf REQ-001 K31 | REQ-001, REQ-003, REQ-019 | – |
 | 2026-12-11 | Mobilnummern in der ersten Version nur aus Deutschland (K9) | REQ-001 | – |
 | 2026-12-13 | Umgesetzt und getestet; REQ-002 K4 und K6 bis K8 zusätzlich manuell auf Geräten zu prüfen (Biometrie, App-Vorschau) | REQ-001, REQ-002, REQ-003, REQ-019 | – |
+| 2026-12-13 | Review: K14 (Dienst nicht erreichbar beim Entsperren), K15 (jede PIN-Eingabe zählt) | REQ-002 | – |
