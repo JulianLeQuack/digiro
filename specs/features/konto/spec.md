@@ -23,7 +23,7 @@ Begriffe:
 ## Requirements
 
 ### REQ-001: Registrierung
-Status: approved
+Status: active
 
 Eine Person ab 18 Jahren legt mit Vor- und Nachnamen, E-Mail-Adresse und Mobilnummer ein Konto an, bestätigt E-Mail-Adresse und Mobilnummer mit je einem Code und legt eine sechsstellige App-PIN fest. Danach ist das Gerät an das Konto gebunden. Eine Identitätsprüfung mit Ausweis gibt es nicht; als Identitätsnachweis dient der Abgleich des Namens mit dem Kontoinhaber beim Verknüpfen des Bankkontos (REQ-004).
 
@@ -63,7 +63,8 @@ Akzeptanzkriterien:
 31. FALLS bei einer Registrierung an die E-Mail-Adresse oder an die Mobilnummer nach Kriterium 17 oder 18 gerade keine Nachricht gesendet werden darf, DANN SOLL das System an keinen der beiden Empfänger senden und anzeigen, ab wann es für beide wieder möglich ist.
 
 ### REQ-002: Entsperren auf dem gebundenen Gerät
-Status: approved
+Status: active
+Verifikation: manual
 
 Auf dem gebundenen Gerät wird die App mit Biometrie oder der App-PIN entsperrt, bevor Kontodaten sichtbar sind. Ohne Netzverbindung lässt sich die App entsperren, zeigt dann aber nur die zuletzt geladenen Daten.
 
@@ -83,7 +84,7 @@ Akzeptanzkriterien:
 13. SOLANGE keine Verbindung besteht, SOLL das System Aktionen ablehnen, die eine Verbindung brauchen, und den Grund nennen.
 
 ### REQ-003: Gerät sperren und abmelden
-Status: approved
+Status: active
 
 Ein Konto ist an genau ein Gerät gebunden (REQ-019), deshalb gibt es keine Geräteliste. Nutzer melden das Gerät in der App ab oder sperren es, auch ohne es in der Hand zu haben: über einen Sperr-Link per E-Mail oder durch Anmeldung auf einem neuen Gerät. Ein gesperrtes Gerät kann danach nichts mehr tun und zeigt keine Kontodaten mehr.
 
@@ -107,7 +108,7 @@ Akzeptanzkriterien:
 17. FALLS beim Bestätigen eines gültigen Sperr-Links das Gerät, das beim Versand des Links gebunden war, nicht mehr gebunden ist oder damals kein Gerät gebunden war, DANN SOLL das System nichts sperren, den Link als benutzt werten und mitteilen, dass kein zu sperrendes Gerät mehr gebunden ist.
 
 ### REQ-019: Anmeldung auf einem neuen oder gesperrten Gerät
-Status: approved
+Status: active
 
 Eine Person mit bestehendem Konto bindet ein neues, abgemeldetes oder gesperrtes Gerät, indem sie E-Mail-Adresse und Mobilnummer des Kontos erneut mit je einem Code bestätigt und eine App-PIN festlegt. Weil ein Konto nur an ein Gerät gebunden sein darf, sperrt das System dabei das bisherige Gerät. Dieser Weg ersetzt auch eine vergessene App-PIN.
 
@@ -158,3 +159,4 @@ Keine. Festlegungen vom 2026-12-11 (Vorschläge vom Nutzer bestätigt):
 | 2026-12-11 | Design-Entscheidungen E5, E6, E10: Sperre erst nach Bestätigung, Grenzen für Namen, Nachweis der Zustimmung | REQ-001, REQ-003 | – |
 | 2026-12-11 | Nach Analyse: REQ-001 K28 ohne Codeversand, K30 (veraltete Fassung der Rechtstexte), K31 (Versandgrenze bei nur einem Empfänger); REQ-003 K3 an das beim Versand gebundene Gerät gekoppelt, K15 bis K17 (Versandfehler Sperr-Link, Versandfehler Benachrichtigung, kein Gerät mehr gebunden), überholte Annahme zu Versandgrenzen gestrichen (steht in K11); REQ-019 K8 verweist auf REQ-001 K31 | REQ-001, REQ-003, REQ-019 | – |
 | 2026-12-11 | Mobilnummern in der ersten Version nur aus Deutschland (K9) | REQ-001 | – |
+| 2026-12-13 | Umgesetzt und getestet; REQ-002 K4 und K6 bis K8 zusätzlich manuell auf Geräten zu prüfen (Biometrie, App-Vorschau) | REQ-001, REQ-002, REQ-003, REQ-019 | – |

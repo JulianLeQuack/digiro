@@ -82,7 +82,7 @@ App:
 
 ## 3. Abschluss
 - [ ] T48: Manuelle Prüfung nach `design.md` (Tabelle "Nicht automatisierbar"): Android-Gerät oder Emulator und iOS-Gerät; Ergebnis im PR (REQ-002 K4, K6-8, REQ-003 K3, Artikel 14)
-- [ ] Status von REQ-001, REQ-002, REQ-003, REQ-019 in `spec.md` auf `active`, Änderungshistorie ergänzt
+- [x] Status von REQ-001, REQ-002, REQ-003, REQ-019 in `spec.md` auf `active`, Änderungshistorie ergänzt
 - [ ] `make check` grün
 
 ## Offene Punkte der Testaufgaben (Stand: Tests geschrieben, alle rot)
