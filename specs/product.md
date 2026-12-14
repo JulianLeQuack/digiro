@@ -25,6 +25,8 @@ Privatpersonen mit einem Girokonto bei einer Bank im SEPA-Raum, zuerst in Deutsc
 
 Querschnitt, gilt ab Feature 1: `features/quality/spec.md` (REQ-014 bis REQ-018).
 
+Für Entwicklung und Tests: Demo-Modus der App ohne Backend, `features/demo/spec.md` (REQ-020).
+
 ## Bewusst nicht enthalten
 Eigenes E-Geld-Wallet oder Guthaben, Karten, Händler-Checkout und Shop-Plugins, Krypto, Kredite, Zahlungen außerhalb des SEPA-Raums, Web-App. Ein eigenes Guthaben-Wallet würde eine E-Geld-Lizenz oder einen Partner mit Lizenz erfordern und kommt frühestens nach der ersten Version.
 
