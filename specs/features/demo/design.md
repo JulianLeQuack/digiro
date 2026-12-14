@@ -1,6 +1,6 @@
 # Design: Demo-Modus der App
 
-Umsetzt: REQ-020 (Status `draft`; das Design setzt die vorgeschlagenen Antworten der offenen Fragen voraus und wird nach der Klärung angepasst, falls eine Antwort abweicht)
+Umsetzt: REQ-020
 
 ## Ansatz
 Ein Build-Schalter `--dart-define=DIGIRO_DEMO=true` wählt beim Start statt `HttpKontoApi` eine neue `DemoKontoApi`, die die bestehende Schnittstelle `KontoApi` (ADR 0006) im Speicher und ohne Netz erfüllt. `Sitzung`, Seiten und PIN-Logik bleiben unverändert; die Demo durchläuft also genau den Code, den auch die echte App nutzt. Die Entscheidung, wie gestartet wird, wandert aus `main.dart` in eine reine, testbare Funktion `startartBestimmen`. Der geschützte Speicher der Demo ist ein eigener Bereich von `flutter_secure_storage`, damit Demo und echte App sich auf einem Gerät nie gegenseitig Daten lesen oder löschen. `DigiroApp` bekommt einen Schalter `demo`, der über `MaterialApp.builder` einen Hinweisstreifen über allen Seiten und Dialogen einblendet und den App-Titel auf „Digiro Demo“ setzt.
@@ -101,7 +101,7 @@ Eingaben von außen: nur die Build-Schalter (beim Bauen) und die Eingaben in die
 | Bedrohung | Gegenmaßnahme |
 |---|---|
 | Ein Build für das echte Backend läuft versehentlich als Demo | Schalter nur zur Bauzeit als Konstante, Standard aus, nur exakt `true` schaltet ein; Tippfehler verweigern den Start (K5); Demo und Backend-Adresse zusammen verweigern den Start (K4). Kein Schalter zur Laufzeit (keine Einstellung, kein Deep-Link, keine Umgebungsvariable) |
-| Demo-Build wird für die echte App gehalten oder als solche weitergegeben | Hinweis auf jeder Seite und über Dialogen (K6), „Digiro Demo“ in der App-Übersicht (K9); ein Demo-Build kann kein Backend ansprechen, also auch keine echten Konten oder Zahlungen auslösen. Restrisiko: gleicher Name auf dem Startbildschirm, solange die offene Frage zur eigenen App-Kennung mit „nein“ beantwortet ist |
+| Demo-Build wird für die echte App gehalten oder als solche weitergegeben | Hinweis auf jeder Seite und über Dialogen (K6), „Digiro Demo“ in der App-Übersicht (K9); ein Demo-Build kann kein Backend ansprechen, also auch keine echten Konten oder Zahlungen auslösen. Restrisiko: gleicher Name auf dem Startbildschirm, bis es eine eigene App-Kennung gibt (frühestens mit Store-Veröffentlichung) |
 | Fester Code 123456 als Hintertür | Der Code existiert nur in `DemoKontoApi` auf dem Gerät; das Backend kennt weder Demo-Schalter noch Demo-Code und bleibt unverändert |
 | Demo löscht oder überschreibt eine echte Bindung auf demselben Gerät (heute signiert auch `release` mit dem Debug-Schlüssel, Demo und echte APK können sich also gegenseitig ersetzen) | Eigener Speicherbereich (K25), `deleteAll` nur dort. Restrisiko: Die Trennung durch das Betriebssystem ist unter Linux nicht prüfbar, deshalb manuelle Prüfung auf einem Android-Gerät |
 | Echter Build findet Demo-Daten | Eigener Bereich; selbst wenn: `demo-geraet` ergibt am Backend 401 und das bestehende „Bitte neu anmelden“ |
@@ -117,7 +117,7 @@ App mit `kiri_check`.
 - E4 (K18): Für jede gültige Registrierung (Generatoren aus `eingaben_eigenschaften_test.dart`) ergibt Registrieren, beide Codes `123456` und Abschließen eine `Bindung` mit genau den eingegebenen Kontodaten und dem Token `demo-geraet`.
 
 ## Verfassungs-Check
-- [x] Einfachheit (Art. 7): keine neue Abhängigkeit, keine neue Abstraktion; eine weitere Implementierung der vorhandenen `KontoApi`, ein Widget, eine reine Funktion. Keine auslösbaren Fehlerfälle (Vorschlag zur offenen Frage).
+- [x] Einfachheit (Art. 7): keine neue Abhängigkeit, keine neue Abstraktion; eine weitere Implementierung der vorhandenen `KontoApi`, ein Widget, eine reine Funktion. Keine auslösbaren Fehlerfälle.
 - [x] Echt vor Attrappe (Art. 6): Demo-Tests laufen mit echter `Sitzung`, echtem `Geraetespeicher` (Plugin-Speicher wie in den bestehenden Tests) und `FakeBiometrie` (Plattform unter Linux nicht verfügbar). `DemoKontoApi` ist keine Testattrappe; ihr Vertragstest bindet sie an `vertraege/konto.json`.
 - [x] Sicher als Standard (Art. 8): Bedrohungsbetrachtung oben; Build-Schalter validiert.
 - [x] Ehrlich scheitern (Art. 9): Startfehler mit Grund; alle FALLS-Kriterien in der Tabelle.
@@ -125,7 +125,7 @@ App mit `kiri_check`.
 - [x] Barrierefrei (Art. 14): Hinweis vorlesbar, wächst mit der Schrift, Kontrast über 4,5:1.
 
 ## Abweichungen
-Keine. Kein ADR nötig: keine neue Abhängigkeit, keine Strukturänderung. Wird die offene Frage zur eigenen App-Kennung mit „ja“ beantwortet, braucht es Android-Build-Varianten (und für iOS Schemes); das wäre eine Strukturänderung mit ADR und Änderungsgröße L.
+Keine. Kein ADR nötig: keine neue Abhängigkeit, keine Strukturänderung. Eine spätere eigene App-Kennung bräuchte Android-Build-Varianten (und für iOS Schemes); das wäre eine Strukturänderung mit ADR und Änderungsgröße L.
 
 ## Aufgaben
 Reihenfolge verbindlich; Beginn erst nach Freigabe (REQ-020 `approved`).
