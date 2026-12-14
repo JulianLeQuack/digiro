@@ -1,5 +1,8 @@
 // REQ-020 K1 bis K5: Wahl der Startart aus den Build-Schaltern
 // (design.md, "Build-Schalter und Start"), Beispiele und Eigenschaft E3.
+import 'package:digiro/src/demo/demo_konto_api.dart';
+import 'package:digiro/src/konto/geraetespeicher.dart';
+import 'package:digiro/src/konto/http_konto_api.dart';
 import 'package:digiro/src/startart.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:kiri_check/kiri_check.dart';
@@ -104,5 +107,18 @@ void main() {
           expect(start, throwsStateError, reason: grund);
       }
     }, maxExamples: 500);
+  });
+
+  test('REQ-020 K2, K12, K25: Demo nutzt DemoKontoApi und den eigenen '
+      'Speicherbereich', () {
+    const start = DemoStart();
+    expect(plattformSpeicherFuer(start), same(demoPlattformSpeicher));
+    expect(apiFuer(start, Geraetespeicher()), isA<DemoKontoApi>());
+  });
+
+  test('REQ-020 K1: Backend nutzt HttpKontoApi und den Standardspeicher', () {
+    final start = BackendStart(Uri.parse(_https));
+    expect(plattformSpeicherFuer(start), isNull);
+    expect(apiFuer(start, Geraetespeicher()), isA<HttpKontoApi>());
   });
 }

@@ -33,7 +33,7 @@ Startart startartBestimmen({required String demo, required String apiUrl});
 
 Der Wert von `apiUrl` erscheint nicht in der Fehlermeldung (keine Konfigurationswerte in Logs).
 
-`main.dart` bei `DemoStart`:
+Die Verdrahtung je Startart liegt ebenfalls als reine Funktionen in `startart.dart`, damit sie testbar ist: `plattformSpeicherFuer(start)` (Demo: `demoPlattformSpeicher`, sonst `null` = Standard) und `apiFuer(start, speicher)` (Demo: `DemoKontoApi`, sonst `HttpKontoApi`). `main.dart` setzt nur noch zusammen; bei `DemoStart` entspricht das:
 ```dart
 final speicher = Geraetespeicher(speicher: demoPlattformSpeicher);
 final api = DemoKontoApi(speicher: speicher);
@@ -125,7 +125,7 @@ App mit `kiri_check`.
 - [x] Barrierefrei (Art. 14): Hinweis vorlesbar, wächst mit der Schrift, Kontrast über 4,5:1.
 
 ## Abweichungen
-Keine. Kein ADR nötig: keine neue Abhängigkeit, keine Strukturänderung. Eine spätere eigene App-Kennung bräuchte Android-Build-Varianten (und für iOS Schemes); das wäre eine Strukturänderung mit ADR und Änderungsgröße L.
+Keine. Keine neue Abhängigkeit, keine Strukturänderung. Das neue Make-Target `build-demo` regelt ADR 0007. Eine spätere eigene App-Kennung bräuchte Android-Build-Varianten (und für iOS Schemes); das wäre eine Strukturänderung mit ADR und Änderungsgröße L.
 
 ## Aufgaben
 Reihenfolge verbindlich; Beginn erst nach Freigabe (REQ-020 `approved`).
@@ -138,10 +138,10 @@ Reihenfolge verbindlich; Beginn erst nach Freigabe (REQ-020 `approved`).
   - falscher Code zeigt „Der Code ist falsch. Noch 4 Versuche.“ (K14); fünfmal falsch, dann „Zu viele falsche Eingaben …“, neuer Code, dann `123456` gilt (K15, K16)
   - Sperr-Link-Bestätigung (K21); Abmelden führt zur Willkommensseite, Speicher leer (K22); fünf falsche PINs führen zur Willkommensseite, Speicher leer (K23)
   - Neustart: neue `Sitzung` auf demselben Speicher verlangt PIN, danach dieselben Kontodaten (K24); fremdes Token im Speicher ergibt „Bitte neu anmelden“ (K26)
-  - der ganze Durchlauf in `HttpOverrides.runZoned` erzeugt keinen `HttpClient` (K12)
+  - in keinem Demo-Szenario wird ein `HttpClient` erzeugt (globaler `HttpOverrides`-Zähler, geprüft nach jedem Test) (K12)
   - `Key('demo_hinweis')` mit Text auf Willkommens-, Registrierungs-, Code-, PIN-, Start-, Einstellungs- und Entsperrseite und über dem PIN-Dialog (K6); als eigener Semantik-Knoten mit dem Text (K7); bei `TextScaler.linear(2)` ohne Überlauf-Ausnahme und vollständig sichtbar, Bedienelemente der Seite weiterhin erreichbar (K8); `MaterialApp.title == 'Digiro Demo'` (K9)
   - ohne `demo`: kein `Key('demo_hinweis')`, Titel `Digiro` (K10)
-- [x] T3 Eigenschaften: `test/unit/demo/demo_eigenschaften_test.dart` E1, E2, E4; `test/unit/startart_eigenschaften_test.dart` E3
+- [x] T3 Eigenschaften: `test/unit/demo/demo_eigenschaften_test.dart` E1, E2, E4; `test/unit/startart_test.dart` E3
 - [x] T4 Unit: `test/unit/startart_test.dart` je Zeile der Tabelle „Build-Schalter und Start“, Fehlermeldung enthält die Adresse nicht (K1 bis K5); `test/unit/demo/demo_konto_api_test.dart`: `konto` ohne gespeicherte Kontodaten liefert Beispielkonto, `sperrLinkAnfordern` mit ungültiger E-Mail, `demoPlattformSpeicher` hat einen eigenen Bereich ungleich dem Standardbereich (K25)
 
 ### Umsetzung (grün)

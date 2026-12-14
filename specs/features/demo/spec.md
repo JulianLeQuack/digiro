@@ -14,6 +14,7 @@ Gelöst ist das, wenn eine eigens dafür gebaute App ohne Backend startet, alle 
 
 ### REQ-020: Demo-Modus ohne Backend
 Status: active
+Verifikation: manual
 
 Die App lässt sich so bauen, dass sie ohne Backend und ohne Netz läuft und die Abläufe von REQ-001, REQ-002, REQ-003 und REQ-019 mit Beispieldaten nachspielt. Der Demo-Modus ist nur an, wenn er beim Bauen ausdrücklich eingeschaltet wurde. Er ist auf jedem Bildschirm sichtbar gekennzeichnet und kann nie zusammen mit einem echten Backend laufen.
 
@@ -75,11 +76,11 @@ Keine. Geklärt am 2026-12-14: Demo-Schalter und Backend-Adresse zugleich verwei
 
 ## Prüfliste vor der Freigabe
 - [x] Keine `[KLÄREN: …]` mehr offen
-- [ ] Jedes Kriterium ist ein einzelner, testbarer SOLL-Satz
-- [ ] Fehlerfälle und Grenzwerte sind abgedeckt
-- [ ] Keine Technik in dieser Datei (gehört in design.md)
-- [ ] Keine spekulativen Funktionen
-- [ ] Erfolg ist messbar
+- [x] Jedes Kriterium ist ein einzelner, testbarer SOLL-Satz
+- [x] Fehlerfälle und Grenzwerte sind abgedeckt
+- [x] Keine Technik in dieser Datei (gehört in design.md)
+- [x] Keine spekulativen Funktionen
+- [x] Erfolg ist messbar
 
 ## Änderungshistorie
 | Datum | Änderung | REQ / BUG | PR |

@@ -34,11 +34,17 @@ void main() {
       final f = e as ApiFehler<Bestaetigt>;
       expect(f.code, 'code_falsch', reason: code);
       expect(f.details['verbleibendeVersuche'], 4, reason: code);
-      // der Kanal bleibt unbestätigt: der richtige Code bestätigt erst jetzt
-      final ok = wertVon(await api.bestaetige(id, p.$2, DemoKontoApi.code));
+      // der Kanal bleibt unbestätigt, auch wenn der andere bestätigt wird
+      final anderer = p.$2 == Kanal.email ? Kanal.sms : Kanal.email;
+      final ok = wertVon(await api.bestaetige(id, anderer, DemoKontoApi.code));
       expect(
-        p.$2 == Kanal.email ? ok.smsBestaetigt : ok.emailBestaetigt,
+        p.$2 == Kanal.email ? ok.emailBestaetigt : ok.smsBestaetigt,
         isFalse,
+        reason: code,
+      );
+      expect(
+        (await api.abschliessen(id) as ApiFehler<Bindung>).code,
+        'nicht_bestaetigt',
       );
     }, maxExamples: 300);
   });

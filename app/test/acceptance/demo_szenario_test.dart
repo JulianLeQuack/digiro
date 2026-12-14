@@ -85,14 +85,20 @@ Future<void> _registriere(WidgetTester tester) async {
 
 void main() {
   late _KeinNetz netz;
+  HttpOverrides? vorher;
 
   setUp(() {
     FlutterSecureStorage.setMockInitialValues({});
     netz = _KeinNetz();
+    vorher = HttpOverrides.current;
     HttpOverrides.global = netz;
   });
 
-  tearDown(() => HttpOverrides.global = null);
+  // K12: in keinem Demo-Szenario entsteht eine Netzverbindung.
+  tearDown(() {
+    HttpOverrides.global = vorher;
+    expect(netz.erzeugt, 0, reason: 'HttpClient in der Demo erzeugt');
+  });
 
   testWidgets('REQ-020 K6, K7, K9, K11, K12, K13, K18, K20: Registrierung in '
       'der Demo, Hinweis auf jeder Seite, kein Netz', (tester) async {
@@ -252,6 +258,29 @@ void main() {
     expect(tester.takeException(), isNull);
     expect(find.byType(RegistrierungSeite), findsOneWidget);
     _hinweisSichtbar(tester, 'Registrierung 200 %');
+  });
+
+  testWidgets('REQ-020 K17: ungültige Eingaben und PIN werden in der Demo '
+      'markiert, es geht nicht weiter', (tester) async {
+    await _zeigeDemo(tester);
+    await druecke(tester, 'registrieren');
+    await fuelleRegistrierung(tester, vorname: ' ', mobil: '3012345678');
+    await druecke(tester, 'weiter');
+    expect(find.byType(RegistrierungSeite), findsOneWidget);
+    expect(fehlerVon('vorname'), findsOneWidget);
+    expect(fehlerVon('mobilnummer'), findsOneWidget);
+    expect(find.byType(CodesSeite), findsNothing);
+
+    await tippe(tester, 'vorname', 'Anna-Lena');
+    await tippe(tester, 'mobilnummer', '15112345678');
+    await druecke(tester, 'weiter');
+    await gibCodesEin(tester);
+    await tippe(tester, 'pin', '111111');
+    await druecke(tester, 'weiter');
+    expect(text('sechs gleichen Ziffern'), findsOneWidget);
+    expect(find.byType(PinFestlegenSeite), findsOneWidget);
+    expect(find.byType(StartSeite), findsNothing);
+    _hinweisSichtbar(tester, 'PIN ungültig');
   });
 
   testWidgets('REQ-020 K10: ohne Demo kein Hinweis, Titel Digiro', (
