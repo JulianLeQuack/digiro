@@ -65,7 +65,7 @@ Daten auf dem Gerät
 Hinweis: Die Kriterien 9 und 25 sowie das Entsperren mit Biometrie (Kriterium 24) werden zusätzlich manuell auf einem Android-Gerät geprüft; automatisch geprüft werden sie, soweit es unter Linux möglich ist.
 
 ## Nicht Teil dieses Features
-- Eine Verteilung von Demo-Builds (z. B. Vorab-Version pro Pull-Request); dafür wird ein eigener Ablauf gebaut, den dieses Requirement nur möglich macht (Kriterium 2).
+- Die Verteilung von Demo-Builds. Sie ist ein eigener Ablauf der CI (`.github/workflows/demo-apk.yml`): Jeder Pull Request, der die App ändert, bekommt eine Vorab-Version `pr-<Nummer>` mit der Demo-APK, die beim Schließen des Pull Requests gelöscht wird. Dieses Requirement macht das nur möglich (Kriterium 2).
 - Demo-Inhalte für Features, die es noch nicht gibt (Bankkonto, Überweisung, Zahlungsanforderung, Verlauf).
 - Nachspielen von Fällen, die mehrere Konten voraussetzen: bereits vergebene E-Mail-Adresse oder Mobilnummer (REQ-001 K23, K24), Sperre eines früher gebundenen Geräts (REQ-019 K4), veraltete Rechtstexte (REQ-001 K30).
 - Ein Demo-Modus, der sich in einer fertig gebauten App zur Laufzeit ein- oder ausschalten lässt.
@@ -88,3 +88,4 @@ Keine. Geklärt am 2026-12-14: Demo-Schalter und Backend-Adresse zugleich verwei
 | 2026-12-14 | Angelegt: Demo-Modus der App ohne Backend; offene Fragen zu K4, K24, eigener App-Kennung und auslösbaren Fehlerfällen | REQ-020 | – |
 | 2026-12-14 | Geklärt: alle vier offenen Fragen nach Vorschlag; Status approved | REQ-020 | – |
 | 2026-12-14 | Umgesetzt: Demo-Modus per Build-Schalter, DemoKontoApi, Hinweisstreifen, Make-Target build-demo; Status active | REQ-020 | – |
+| 2026-12-14 | Abgrenzung aktualisiert: Verteilung der Demo-APK als Vorab-Version pro Pull Request in der CI | REQ-020 | – |

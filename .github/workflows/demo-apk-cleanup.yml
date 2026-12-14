@@ -1,0 +1,38 @@
+name: Demo APK cleanup
+# Deletes the pre-release `pr-<number>` and its tag (see demo-apk.yml) when a PR is closed,
+# merged or not. No paths filter, so it also cleans up if the PR's last push left app/ untouched.
+# Runs no code from the PR. Shares the concurrency group with demo-apk.yml, so a running
+# build for the same PR is cancelled first.
+on:
+  pull_request:
+    types: [closed]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: demo-apk-pr-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  cleanup:
+    name: Delete pre-release
+    if: github.event.pull_request.head.repo.full_name == github.repository && github.event.pull_request.user.type != 'Bot'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write # delete the pre-release and its tag
+    steps:
+      - name: Delete pre-release pr-<number> if it exists
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+        run: |
+          tag="pr-${PR_NUMBER}"
+          if gh release view "$tag" > /dev/null 2>&1; then
+            gh release delete "$tag" --cleanup-tag --yes
+            echo "Pre-release $tag deleted."
+          else
+            echo "No pre-release $tag."
+          fi
