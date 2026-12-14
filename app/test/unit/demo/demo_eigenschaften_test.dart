@@ -17,8 +17,11 @@ void main() {
       'falsch, 4 Versuche bleiben', () {
     final codes = oneOf([
       string(maxLength: 12),
-      list(integer(min: 0, max: 9), minLength: 6, maxLength: 6)
-          .map((z) => z.join()),
+      list(
+        integer(min: 0, max: 9),
+        minLength: 6,
+        maxLength: 6,
+      ).map((z) => z.join()),
       constantFrom(['', ' 123456', '123456 ', '１２３４５６', '12345', '1234567']),
     ]);
     forAll(combine2(codes, constantFrom(Kanal.values)), (p) async {
@@ -84,13 +87,21 @@ void main() {
 
   property('REQ-020 K18: Eigenschaft E4: jede gültige Registrierung ergibt '
       'genau die eingegebenen Kontodaten', () {
-    final name = list(constantFrom(_buchstaben), minLength: 1, maxLength: 20)
-        .map((l) => l.join());
-    final lokal = list(constantFrom(['a', 'b', 'x', '1', '.', '_']),
-            minLength: 1, maxLength: 10)
-        .map((l) => 'p${l.join()}');
-    final mobil = list(integer(min: 0, max: 9), minLength: 8, maxLength: 9)
-        .map((z) => '+4915${z.join()}');
+    final name = list(
+      constantFrom(_buchstaben),
+      minLength: 1,
+      maxLength: 20,
+    ).map((l) => l.join());
+    final lokal = list(
+      constantFrom(['a', 'b', 'x', '1', '.', '_']),
+      minLength: 1,
+      maxLength: 10,
+    ).map((l) => 'p${l.join()}');
+    final mobil = list(
+      integer(min: 0, max: 9),
+      minLength: 8,
+      maxLength: 9,
+    ).map((z) => '+4915${z.join()}');
     forAll(combine4(name, name, lokal, mobil), (p) async {
       final api = neueDemo();
       final d = Registrierungsdaten(

@@ -1,7 +1,7 @@
 # Befehlsvertrag des Projekts: Claude, CI und Menschen rufen nur diese Targets auf.
 # Zwei Teile: app/ (Flutter, Android und iOS) und backend/ (Kotlin, Ktor).
 .RECIPEPREFIX = >
-.PHONY: setup lint format-check test acceptance build build-ios spec-check check
+.PHONY: setup lint format-check test acceptance build build-demo build-ios spec-check check
 
 FLUTTER ?= flutter
 GRADLE = cd backend && ./gradlew --no-daemon --console=plain
@@ -31,6 +31,9 @@ acceptance:     ## Akzeptanztests: Nutzerszenarien aus den Specs (Widget-Tests d
 build:          ## auslieferbare Artefakte bauen (Android-APK braucht das Android-SDK)
 > $(GRADLE) buildFatJar
 > cd app && $(FLUTTER) build apk --release
+
+build-demo:     ## Demo-APK ohne Backend und ohne Secrets (REQ-020), braucht das Android-SDK; nicht Teil von check
+> cd app && $(FLUTTER) build apk --release --dart-define=DIGIRO_DEMO=true
 
 build-ios:      ## iOS-Build ohne Signierung, nur auf macOS (läuft in der CI)
 > cd app && $(FLUTTER) build ios --release --no-codesign

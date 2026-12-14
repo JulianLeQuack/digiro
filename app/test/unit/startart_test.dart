@@ -19,17 +19,6 @@ String _erwartet(String demo, String apiUrl) {
       : 'fehler';
 }
 
-String _ist(String demo, String apiUrl) {
-  try {
-    return switch (startartBestimmen(demo: demo, apiUrl: apiUrl)) {
-      DemoStart() => 'demo',
-      BackendStart() => 'backend',
-    };
-  } on StateError {
-    return 'fehler';
-  }
-}
-
 void main() {
   test('REQ-020 K1: ohne Demo-Schalter und mit https-Adresse: Backend', () {
     for (final demo in ['', 'false']) {
@@ -64,10 +53,7 @@ void main() {
       expect(
         () => startartBestimmen(demo: 'true', apiUrl: url),
         _verweigert(
-          allOf(
-            contains('schließen sich aus'),
-            isNot(contains('example')),
-          ),
+          allOf(contains('schließen sich aus'), isNot(contains('example'))),
         ),
         reason: url,
       );
@@ -107,7 +93,16 @@ void main() {
     forAll(combine2(demos, urls), (p) {
       final demo = p.$1 as String;
       final url = p.$2 as String;
-      expect(_ist(demo, url), _erwartet(demo, url), reason: '"$demo" "$url"');
+      final grund = '"$demo" "$url"';
+      Object? start() => startartBestimmen(demo: demo, apiUrl: url);
+      switch (_erwartet(demo, url)) {
+        case 'demo':
+          expect(start(), isA<DemoStart>(), reason: grund);
+        case 'backend':
+          expect(start(), isA<BackendStart>(), reason: grund);
+        default:
+          expect(start, throwsStateError, reason: grund);
+      }
     }, maxExamples: 500);
   });
 }

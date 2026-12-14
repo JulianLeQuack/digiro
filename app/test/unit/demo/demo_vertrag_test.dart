@@ -29,7 +29,8 @@ void main() {
   final gruende = <String>{};
   for (final b in _vertrag()['beispiele']! as List<Object?>) {
     final body =
-        ((b! as Map<String, Object?>)['antwort']! as Map<String, Object?>)['body'];
+        ((b! as Map<String, Object?>)['antwort']!
+            as Map<String, Object?>)['body'];
     if (body is Map<String, Object?> && body['fehler'] is String) {
       codes.add(body['fehler']! as String);
       details.addAll(body.keys.where((k) => k != 'fehler' && k != 'felder'));
@@ -67,7 +68,7 @@ void main() {
       expect(Kanal.values.map((k) => k.name), contains(k), reason: fall);
     }
     expect(felder, containsAll(f.felder.keys), reason: fall);
-    expect(feldGruende, containsAll(f.felder.values), reason: fall);
+    expect(feldGruende, containsAll(f.felder.values.toSet()), reason: fall);
   }
 
   test('REQ-020 K14, K15, K17: Fehlerantworten der Demo entsprechen dem '

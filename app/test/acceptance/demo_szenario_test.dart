@@ -35,7 +35,9 @@ const _hinweis = Key('demo_hinweis');
 
 Future<Sitzung> _demoSitzung() async {
   final s = Sitzung(
-    api: DemoKontoApi(speicher: Geraetespeicher(speicher: demoPlattformSpeicher)),
+    api: DemoKontoApi(
+      speicher: Geraetespeicher(speicher: demoPlattformSpeicher),
+    ),
     speicher: Geraetespeicher(speicher: demoPlattformSpeicher),
     biometrie: FakeBiometrie(),
     jetzt: () => testJetzt,
@@ -130,15 +132,17 @@ void main() {
     semantik.dispose();
   });
 
-  testWidgets('REQ-020 K6: Hinweis bleibt über dem PIN-Dialog sichtbar', (
-    tester,
-  ) async {
+  testWidgets('REQ-020 K6, K7: Hinweis bleibt über dem PIN-Dialog sichtbar '
+      'und vorlesbar', (tester) async {
+    final semantik = tester.ensureSemantics();
     await _zeigeDemo(tester);
     await _registriere(tester);
     await druecke(tester, 'einstellungen');
     await druecke(tester, 'biometrie');
     expect(find.byType(Dialog), findsOneWidget);
     _hinweisSichtbar(tester, 'Dialog');
+    expect(find.bySemanticsLabel(DemoHinweis.text), findsOneWidget);
+    semantik.dispose();
   });
 
   testWidgets('REQ-020 K19: Anmeldung zeigt Erika Mustermann mit der '

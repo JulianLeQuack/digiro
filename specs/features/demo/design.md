@@ -42,7 +42,7 @@ runApp(DigiroApp(sitzung: sitzung, api: api, demo: true));
 ```
 
 ### Demo-Speicherbereich (K25)
-In `demo_konto_api.dart`: `const FlutterSecureStorage demoPlattformSpeicher` mit denselben Schutzoptionen wie `Geraetespeicher._plattformSpeicher` (`KeychainAccessibility.unlocked_this_device`) plus eigenem Bereich: `IOSOptions(accountName: 'digiro_demo')`, `AndroidOptions(sharedPreferencesName: 'digiro_demo')`. `Geraetespeicher` nimmt den Speicher schon heute als Parameter an und bleibt unverändert; `loeschen()` (`deleteAll`) wirkt damit nur im Demo-Bereich. Bei der Umsetzung gegen die API von `flutter_secure_storage` 11.2.0 prüfen, dass beide Optionen dort so heißen und `deleteAll` auf den Bereich begrenzt ist.
+In `demo_konto_api.dart`: `const FlutterSecureStorage demoPlattformSpeicher` mit denselben Schutzoptionen wie `Geraetespeicher._plattformSpeicher` (`KeychainAccessibility.unlocked_this_device`) plus eigenem Bereich: `IOSOptions(accountName: 'digiro_demo')`, `AndroidOptions(storageNamespace: 'digiro_demo')` (in 11.x ersetzt `storageNamespace` das entfernte `sharedPreferencesName` und trennt Daten, Schlüssel-Aliasse und Konfiguration). `Geraetespeicher` nimmt den Speicher schon heute als Parameter an und bleibt unverändert; `loeschen()` (`deleteAll`) wirkt damit nur im Demo-Bereich.
 
 ### `DemoKontoApi implements KontoApi` (K11 bis K21, K26)
 ```dart
@@ -70,7 +70,7 @@ Kein Import von `dart:io` oder einem HTTP-Paket; kein Logging. Vorgänge liegen 
 Vertrag: Jede `ApiFehler`-Antwort der Demo verwendet einen Fehlercode und Detailschlüssel, die in `vertraege/konto.json` vorkommen (Vertragstest T1).
 
 ### Kennzeichnung (K6 bis K10)
-- `DigiroApp({…, bool demo = false})`. Bei `demo`: `title: 'Digiro Demo'` (Android übernimmt den Titel in die App-Übersicht, K9) und `builder: (context, kind) => Column(children: [const DemoHinweis(), Expanded(child: MediaQuery.removePadding(context: context, removeTop: true, child: kind!))])`. Weil `builder` den Navigator umschließt, liegen alle Seiten und Dialoge unterhalb des Streifens (K6). Ohne `demo` bleibt `builder` `null` und der Titel `Digiro` (K10).
+- `DigiroApp({…, bool demo = false})`. Bei `demo`: `title: 'Digiro Demo'` (Android übernimmt den Titel in die App-Übersicht, K9) und `builder: (context, kind) => Column(children: [const DemoHinweis(), Expanded(child: MediaQuery.removePadding(context: context, removeTop: true, child: kind!))])`. Weil `builder` den Navigator umschließt, liegen alle Seiten und Dialoge unterhalb des Streifens (K6). Der Navigator steckt in einem eigenen `Semantics(container: true)`, weil Dialoge per `BlockSemantics` sonst alles davor Gemalte im selben Container für Screenreader ausblenden würden (K7). Ohne `demo` bleibt `builder` `null` und der Titel `Digiro` (K10).
 - `DemoHinweis` (`lib/src/demo/demo_hinweis.dart`, `Key('demo_hinweis')`): `Material` in Bernstein (`Colors.amber`) mit schwarzem Text (Kontrast über 4,5:1), `SafeArea(bottom: false)`, Text `Demo: Es wird nichts gesendet. Bestätigungscode 123456` ohne `maxLines`, bricht bei großer Schrift um (K8). `Semantics(container: true)` macht ihn zu einem eigenen, vorlesbaren Element (K7); keine `liveRegion`, damit er nicht bei jedem Seitenwechsel erneut angesagt wird.
 - Verworfen: Flutters `Banner` (Eckband wie das Debug-Band): kleiner gedrehter Text, wächst nicht mit der Schriftgröße, verdeckt Inhalt und wird nicht vorgelesen (verletzt K7, K8).
 
@@ -131,8 +131,8 @@ Keine. Kein ADR nötig: keine neue Abhängigkeit, keine Strukturänderung. Eine 
 Reihenfolge verbindlich; Beginn erst nach Freigabe (REQ-020 `approved`).
 
 ### Tests (rot)
-- [ ] T1 Vertrag: `test/unit/demo/demo_vertrag_test.dart`: jede `ApiFehler`-Antwort der `DemoKontoApi` (falscher Code, zu viele Versuche, ungültige Eingaben je Feld, unbekannter Vorgang, nicht bestätigt) hat Fehlercode und Detailschlüssel aus `vertraege/konto.json` (K14, K15, K17)
-- [ ] T2 Akzeptanz: `test/acceptance/demo_szenario_test.dart` mit `DigiroApp(demo: true)`, echter `Sitzung`, `DemoKontoApi`, `Geraetespeicher` über `FlutterSecureStorage.setMockInitialValues`, `FakeBiometrie`:
+- [x] T1 Vertrag: `test/unit/demo/demo_vertrag_test.dart`: jede `ApiFehler`-Antwort der `DemoKontoApi` (falscher Code, zu viele Versuche, ungültige Eingaben je Feld, unbekannter Vorgang, nicht bestätigt) hat Fehlercode und Detailschlüssel aus `vertraege/konto.json` (K14, K15, K17)
+- [x] T2 Akzeptanz: `test/acceptance/demo_szenario_test.dart` mit `DigiroApp(demo: true)`, echter `Sitzung`, `DemoKontoApi`, `Geraetespeicher` über `FlutterSecureStorage.setMockInitialValues`, `FakeBiometrie`:
   - Registrierung bis Startseite mit eingegebenen Angaben (K11, K13, K18); Rechtstexte mit `digiro.invalid` (K20)
   - Anmeldung zeigt „Erika Mustermann“ mit eingegebener E-Mail (K19)
   - falscher Code zeigt „Der Code ist falsch. Noch 4 Versuche.“ (K14); fünfmal falsch, dann „Zu viele falsche Eingaben …“, neuer Code, dann `123456` gilt (K15, K16)
@@ -141,16 +141,16 @@ Reihenfolge verbindlich; Beginn erst nach Freigabe (REQ-020 `approved`).
   - der ganze Durchlauf in `HttpOverrides.runZoned` erzeugt keinen `HttpClient` (K12)
   - `Key('demo_hinweis')` mit Text auf Willkommens-, Registrierungs-, Code-, PIN-, Start-, Einstellungs- und Entsperrseite und über dem PIN-Dialog (K6); als eigener Semantik-Knoten mit dem Text (K7); bei `TextScaler.linear(2)` ohne Überlauf-Ausnahme und vollständig sichtbar, Bedienelemente der Seite weiterhin erreichbar (K8); `MaterialApp.title == 'Digiro Demo'` (K9)
   - ohne `demo`: kein `Key('demo_hinweis')`, Titel `Digiro` (K10)
-- [ ] T3 Eigenschaften: `test/unit/demo/demo_eigenschaften_test.dart` E1, E2, E4; `test/unit/startart_eigenschaften_test.dart` E3
-- [ ] T4 Unit: `test/unit/startart_test.dart` je Zeile der Tabelle „Build-Schalter und Start“, Fehlermeldung enthält die Adresse nicht (K1 bis K5); `test/unit/demo/demo_konto_api_test.dart`: `konto` ohne gespeicherte Kontodaten liefert Beispielkonto, `sperrLinkAnfordern` mit ungültiger E-Mail, `demoPlattformSpeicher` hat einen eigenen Bereich ungleich dem Standardbereich (K25)
+- [x] T3 Eigenschaften: `test/unit/demo/demo_eigenschaften_test.dart` E1, E2, E4; `test/unit/startart_eigenschaften_test.dart` E3
+- [x] T4 Unit: `test/unit/startart_test.dart` je Zeile der Tabelle „Build-Schalter und Start“, Fehlermeldung enthält die Adresse nicht (K1 bis K5); `test/unit/demo/demo_konto_api_test.dart`: `konto` ohne gespeicherte Kontodaten liefert Beispielkonto, `sperrLinkAnfordern` mit ungültiger E-Mail, `demoPlattformSpeicher` hat einen eigenen Bereich ungleich dem Standardbereich (K25)
 
 ### Umsetzung (grün)
-- [ ] U1 `lib/src/startart.dart` mit `startartBestimmen` (K1 bis K5)
-- [ ] U2 `lib/src/demo/demo_konto_api.dart`: `DemoKontoApi` und `demoPlattformSpeicher` (K11 bis K21, K24 bis K26)
-- [ ] U3 `lib/src/demo/demo_hinweis.dart` und `DigiroApp(demo:)` mit `builder` und Titel (K6 bis K10)
-- [ ] U4 `lib/main.dart` auf `startartBestimmen` umstellen und Demo verdrahten (K1 bis K5, K12)
-- [ ] U5 `Makefile`: Target `build-demo` (K2)
+- [x] U1 `lib/src/startart.dart` mit `startartBestimmen` (K1 bis K5)
+- [x] U2 `lib/src/demo/demo_konto_api.dart`: `DemoKontoApi` und `demoPlattformSpeicher` (K11 bis K21, K24 bis K26)
+- [x] U3 `lib/src/demo/demo_hinweis.dart` und `DigiroApp(demo:)` mit `builder` und Titel (K6 bis K10)
+- [x] U4 `lib/main.dart` auf `startartBestimmen` umstellen und Demo verdrahten (K1 bis K5, K12)
+- [x] U5 `Makefile`: Target `build-demo` (K2)
 
 ### Abschluss
 - [ ] Manuelle Prüfung auf einem Android-Gerät mit `make build-demo`: App-Übersicht zeigt „Digiro Demo“ (K9); Entsperren mit Biometrie nach Neustart (K24); echte und Demo-APK nacheinander installiert, die Daten der anderen bleiben unberührt (K25); TalkBack liest den Hinweis (K7)
-- [ ] REQ-020 auf `active`, Änderungshistorie ergänzt; `make check` grün
+- [x] REQ-020 auf `active`, Änderungshistorie ergänzt; `make check` grün

@@ -13,7 +13,7 @@ Gelöst ist das, wenn eine eigens dafür gebaute App ohne Backend startet, alle 
 ## Requirements
 
 ### REQ-020: Demo-Modus ohne Backend
-Status: approved
+Status: active
 
 Die App lässt sich so bauen, dass sie ohne Backend und ohne Netz läuft und die Abläufe von REQ-001, REQ-002, REQ-003 und REQ-019 mit Beispieldaten nachspielt. Der Demo-Modus ist nur an, wenn er beim Bauen ausdrücklich eingeschaltet wurde. Er ist auf jedem Bildschirm sichtbar gekennzeichnet und kann nie zusammen mit einem echten Backend laufen.
 
@@ -86,3 +86,4 @@ Keine. Geklärt am 2026-12-14: Demo-Schalter und Backend-Adresse zugleich verwei
 |-------|----------|-----------|----|
 | 2026-12-14 | Angelegt: Demo-Modus der App ohne Backend; offene Fragen zu K4, K24, eigener App-Kennung und auslösbaren Fehlerfällen | REQ-020 | – |
 | 2026-12-14 | Geklärt: alle vier offenen Fragen nach Vorschlag; Status approved | REQ-020 | – |
+| 2026-12-14 | Umgesetzt: Demo-Modus per Build-Schalter, DemoKontoApi, Hinweisstreifen, Make-Target build-demo; Status active | REQ-020 | – |

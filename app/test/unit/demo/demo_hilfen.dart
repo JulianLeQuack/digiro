@@ -20,7 +20,9 @@ const demoRegistrierung = Registrierungsdaten(
 /// Neue Demo mit leerem geschütztem Speicher.
 DemoKontoApi neueDemo() {
   FlutterSecureStorage.setMockInitialValues({});
-  return DemoKontoApi(speicher: Geraetespeicher(speicher: demoPlattformSpeicher));
+  return DemoKontoApi(
+    speicher: Geraetespeicher(speicher: demoPlattformSpeicher),
+  );
 }
 
 /// Wert eines Erfolgs; sonst Testfehler.
@@ -30,5 +32,7 @@ T wertVon<T>(Ergebnis<T> e) => switch (e) {
 };
 
 /// Startet eine Registrierung und liefert die vorgangId.
-Future<String> neuerVorgang(DemoKontoApi api) async =>
-    wertVon(await api.registrieren(demoRegistrierung));
+Future<String> neuerVorgang(DemoKontoApi api) async {
+  final e = await api.registrieren(demoRegistrierung);
+  return wertVon<String>(e);
+}

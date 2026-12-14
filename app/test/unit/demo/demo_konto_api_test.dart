@@ -80,8 +80,10 @@ void main() {
       _fehler(await api.bestaetige('x', Kanal.email, '123456')).code,
       'vorgang_unbekannt',
     );
-    expect(_fehler(await api.neuerCode('x', Kanal.sms)).code,
-        'vorgang_unbekannt');
+    expect(
+      _fehler(await api.neuerCode('x', Kanal.sms)).code,
+      'vorgang_unbekannt',
+    );
     expect(_fehler(await api.abschliessen('x')).code, 'vorgang_unbekannt');
     final id = await neuerVorgang(api);
     await api.bestaetige(id, Kanal.email, '123456');
@@ -90,54 +92,61 @@ void main() {
     expect(_fehler(await api.abschliessen(id)).code, 'vorgang_unbekannt');
   });
 
-  test('REQ-020 K17: ungültige Registrierung: eingabe_ungueltig je Feld',
-      () async {
-    final f = _fehler(
-      await api.registrieren(
-        const Registrierungsdaten(
-          vorname: ' ',
-          nachname: 'X1',
-          email: 'kein-at',
-          mobilnummer: '+4930123456',
-          volljaehrig: false,
-          zustimmungNutzungsbedingungen: false,
-          zustimmungDatenschutz: false,
-          zugestimmt: Versionen(nutzungsbedingungen: 'a', datenschutz: 'b'),
+  test(
+    'REQ-020 K17: ungültige Registrierung: eingabe_ungueltig je Feld',
+    () async {
+      final f = _fehler(
+        await api.registrieren(
+          const Registrierungsdaten(
+            vorname: ' ',
+            nachname: 'X1',
+            email: 'kein-at',
+            mobilnummer: '+4930123456',
+            volljaehrig: false,
+            zustimmungNutzungsbedingungen: false,
+            zustimmungDatenschutz: false,
+            zugestimmt: Versionen(nutzungsbedingungen: 'a', datenschutz: 'b'),
+          ),
         ),
-      ),
-    );
-    expect(f.code, 'eingabe_ungueltig');
-    expect(f.felder, {
-      'vorname': 'leer',
-      'nachname': 'ungueltig',
-      'email': 'ungueltig',
-      'mobilnummer': 'nicht_unterstuetzt',
-      'volljaehrig': 'fehlt',
-      'zustimmungNutzungsbedingungen': 'fehlt',
-      'zustimmungDatenschutz': 'fehlt',
-    });
-  });
+      );
+      expect(f.code, 'eingabe_ungueltig');
+      expect(f.felder, {
+        'vorname': 'leer',
+        'nachname': 'ungueltig',
+        'email': 'ungueltig',
+        'mobilnummer': 'nicht_unterstuetzt',
+        'volljaehrig': 'fehlt',
+        'zustimmungNutzungsbedingungen': 'fehlt',
+        'zustimmungDatenschutz': 'fehlt',
+      });
+    },
+  );
 
-  test('REQ-020 K17, K21: ungültige E-Mail bei Anmeldung und Sperr-Link',
-      () async {
-    expect(_fehler(await api.anmelden('a@b')).felder, {'email': 'ungueltig'});
-    expect(
-      _fehler(await api.sperrLinkAnfordern('nix')).felder,
-      {'email': 'ungueltig'},
-    );
-    expect(await api.sperrLinkAnfordern('a@example.org'),
-        isA<Erfolg<void>>());
-  });
+  test(
+    'REQ-020 K17, K21: ungültige E-Mail bei Anmeldung und Sperr-Link',
+    () async {
+      expect(_fehler(await api.anmelden('a@b')).felder, {'email': 'ungueltig'});
+      expect(_fehler(await api.sperrLinkAnfordern('nix')).felder, {
+        'email': 'ungueltig',
+      });
+      expect(
+        await api.sperrLinkAnfordern('a@example.org'),
+        isA<Erfolg<void>>(),
+      );
+    },
+  );
 
-  test('REQ-020 K20: Rechtstexte sind Platzhalter unter digiro.invalid',
-      () async {
-    final r = wertVon(await api.rechtstexte());
-    for (final t in [r.nutzungsbedingungen, r.datenschutz]) {
-      expect(Uri.parse(t.url).scheme, 'https');
-      expect(Uri.parse(t.url).host, 'digiro.invalid');
-      expect(t.version, 'demo');
-    }
-  });
+  test(
+    'REQ-020 K20: Rechtstexte sind Platzhalter unter digiro.invalid',
+    () async {
+      final r = wertVon(await api.rechtstexte());
+      for (final t in [r.nutzungsbedingungen, r.datenschutz]) {
+        expect(Uri.parse(t.url).scheme, 'https');
+        expect(Uri.parse(t.url).host, 'digiro.invalid');
+        expect(t.version, 'demo');
+      }
+    },
+  );
 
   test('REQ-020 K24: konto liefert gespeicherte Kontodaten, ohne welche das '
       'Beispielkonto', () async {
