@@ -16,7 +16,7 @@ Alle Befehle laufen über das `Makefile`. Weder Claude noch CI rufen Stack-Befeh
 - `make test`: Unit-, Eigenschafts- und Integrationstests mit Coverage-Grenze
 - `make acceptance`: Akzeptanztests (Nutzerszenarien aus den Specs)
 - `make build`: Artefakt bauen
-- `make build-demo`: Demo-APK ohne Backend und ohne Secrets (REQ-020); nicht Teil von `check`; die CI hängt sie bei jedem PR, der `app/` ändert, an eine Vorab-Version `pr-<nummer>` (`.github/workflows/demo-apk.yml`, nur PRs aus diesem Repository, wird beim Schließen gelöscht)
+- `make build-demo`: Demo-APK ohne Backend und ohne Secrets (REQ-020); nicht Teil von `check`; die CI hängt sie bei jedem PR, der `app/` ändert, an eine Vorab-Version `pr-<nummer>` (`.github/workflows/demo-apk.yml`, nur PRs aus diesem Repository, wird beim Schließen gelöscht); jeder Push auf `main`, der `app/` ändert, und ein manueller Start ersetzen die APK in der festen Vorab-Version `demo-latest` (`.github/workflows/demo-apk-latest.yml`, Link `releases/download/demo-latest/digiro-demo.apk`)
 - `make check`: alles zusammen; muss vor jedem PR grün sein
 
 Wie Akzeptanztests in diesem Projekt laufen: App-Szenarien als Flutter-Widget-Tests in `app/test/acceptance/`, Backend-Szenarien als API-Tests gegen die echte Ktor-Anwendung in `backend/src/test/kotlin/eu/digiro/backend/acceptance/`. Nicht automatisiert unter Linux: Tests auf echten Geräten oder Emulatoren, Biometrie und die Weiterleitung zur Bank. Diese laufen manuell oder auf dem Rechner des Nutzers. `make build` baut die Android-APK nur mit Android-SDK (in der CI vorhanden); der iOS-Build (`make build-ios`) läuft nur in der CI auf macOS.

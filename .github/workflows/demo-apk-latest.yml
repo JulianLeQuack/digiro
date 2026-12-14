@@ -1,0 +1,107 @@
+name: Demo APK latest
+# Builds the demo APK (REQ-020, `make build-demo`) from main and keeps it on one fixed
+# pre-release `demo-latest`, so there is a stable download link:
+#   https://github.com/<owner>/<repo>/releases/download/demo-latest/digiro-demo.apk
+# Runs on every push to main that changes the app, and manually (workflow_dispatch, main only).
+# Android only, signed with the debug key (ADR 0007). Never a production APK.
+# Security:
+# - Only main is built and published; a manual start on another branch does nothing.
+# - The build job runs with a read-only token; only the publish job may write,
+#   and it does not check out or run any repository code.
+# - The release is updated in place (tag moved, assets replaced), so the link never breaks.
+# Actions are pinned to full commit SHAs (Dependabot keeps them current).
+on:
+  push:
+    branches: [main]
+    paths:
+      - "app/**"
+      - "Makefile"
+      - ".github/workflows/demo-apk-latest.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: demo-apk-latest
+  cancel-in-progress: false # queue: a publish is never interrupted halfway; newest pending run wins
+
+jobs:
+  build:
+    name: Build demo APK
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: "21"
+      - uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2.23.0
+        with:
+          channel: stable
+          flutter-version: "3.50.3"
+          cache: true
+      - run: make setup
+      - run: make build-demo
+      - name: Name the APK
+        run: |
+          mkdir -p dist
+          cp app/build/app/outputs/flutter-apk/app-release.apk dist/digiro-demo.apk
+          (cd dist && sha256sum -- *.apk > SHA256SUMS)
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: demo-apk-latest
+          path: dist/
+          if-no-files-found: error
+          retention-days: 1
+
+  publish:
+    name: Publish demo-latest
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write # move the tag and update the pre-release; no checkout, no repository code runs here
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: demo-apk-latest
+          path: dist
+      - name: Update pre-release demo-latest
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          SHA: ${{ github.sha }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          tag="demo-latest"
+          {
+            echo "**Demo-Build, kein echtes Produkt.** Digiro im Demo-Modus (REQ-020): kein Backend, kein Netz, nichts wird gesendet. Bestätigungscode 123456."
+            echo
+            echo "Immer der neueste Stand von main. Fester Link: https://github.com/${GH_REPO}/releases/download/${tag}/digiro-demo.apk"
+            echo
+            echo "- Commit: ${SHA}"
+            echo "- Build: ${RUN_URL}"
+            echo "- Signiert mit dem Debug-Schlüssel; ersetzt eine installierte Digiro-App gleicher Kennung."
+            echo
+            echo '```'
+            cat dist/SHA256SUMS
+            echo '```'
+          } > notes.md
+          if gh release view "$tag" > /dev/null 2>&1; then
+            gh api -X PATCH "repos/${GH_REPO}/git/refs/tags/${tag}" -f sha="$SHA" -F force=true > /dev/null
+            gh release upload "$tag" dist/digiro-demo.apk dist/SHA256SUMS --clobber
+            gh release edit "$tag" --prerelease --notes-file notes.md
+            echo "Pre-release $tag updated to $SHA."
+          else
+            gh release create "$tag" dist/digiro-demo.apk dist/SHA256SUMS \
+              --prerelease \
+              --target "$SHA" \
+              --title "Demo-APK (neuester Stand von main)" \
+              --notes-file notes.md
+            echo "Pre-release $tag created at $SHA."
+          fi
