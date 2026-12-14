@@ -11,7 +11,7 @@ import 'package:material_ui/material_ui.dart';
 /// entscheidet sie anhand der [Sitzung], welche Seite sichtbar ist
 /// (Willkommen, Entsperren, Start).
 class DigiroApp extends StatefulWidget {
-  const new({super.key, this.sitzung, this.api})
+  const new({super.key, this.sitzung, this.api, this.demo = false})
     : assert(
         (sitzung == null) == (api == null),
         'sitzung und api nur zusammen angeben',
@@ -24,6 +24,9 @@ class DigiroApp extends StatefulWidget {
 
   /// Eingespeiste Schnittstelle zum Backend.
   final KontoApi? api;
+
+  /// Demo-Modus (REQ-020).
+  final bool demo;
 
   @override
   State<DigiroApp> createState() => _DigiroAppState();
