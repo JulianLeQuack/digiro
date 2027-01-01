@@ -1,8 +1,8 @@
 // Kotlin bleibt unter 2.4.30, solange CodeQL neuere Versionen nicht analysieren kann.
 plugins {
-    kotlin("jvm") version "2.4.21"
-    kotlin("plugin.serialization") version "2.4.21"
-    id("io.ktor.plugin") version "3.6.2"
+    kotlin("jvm") version "2.5.0"
+    kotlin("plugin.serialization") version "2.5.0"
+    id("io.ktor.plugin") version "3.6.3"
     id("org.jlleitschuh.gradle.ktlint") version "15.0.1"
     id("org.jetbrains.kotlinx.kover") version "0.9.11"
 }
@@ -26,9 +26,9 @@ dependencyLocking {
     lockAllConfigurations()
 }
 
-val ktorVersion = "3.6.2"
-val kotestVersion = "6.2.7"
-val flywayVersion = "13.14.0"
+val ktorVersion = "3.6.3"
+val kotestVersion = "6.3.0"
+val flywayVersion = "13.15.0"
 
 dependencies {
     implementation("io.ktor:ktor-server-core:$ktorVersion")
@@ -36,7 +36,7 @@ dependencies {
     implementation("io.ktor:ktor-server-content-negotiation:$ktorVersion")
     implementation("io.ktor:ktor-serialization-kotlinx-json:$ktorVersion")
     implementation("io.ktor:ktor-server-auth:$ktorVersion")
-    implementation("ch.qos.logback:logback-classic:1.6.8")
+    implementation("ch.qos.logback:logback-classic:1.6.10")
     implementation("org.postgresql:postgresql:42.7.15")
     implementation("org.flywaydb:flyway-core:$flywayVersion")
     implementation("org.flywaydb:flyway-database-postgresql:$flywayVersion")
