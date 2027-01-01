@@ -45,7 +45,7 @@ dependencies {
     testImplementation("io.ktor:ktor-server-test-host:$ktorVersion")
     testImplementation("io.kotest:kotest-runner-junit5:$kotestVersion")
     testImplementation("io.kotest:kotest-property:$kotestVersion")
-    testImplementation(platform("io.zonky.test.postgres:embedded-postgres-binaries-bom:18.7.0"))
+    testImplementation(platform("io.zonky.test.postgres:embedded-postgres-binaries-bom:19.0.0"))
     testImplementation("io.zonky.test:embedded-postgres:2.2.3")
 }
 
