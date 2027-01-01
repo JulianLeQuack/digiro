@@ -11,8 +11,8 @@ dependencies:
   flutter:
     sdk: flutter
   flutter_secure_storage: ^11.2.0
-  local_auth: ^3.0.3
-  material_ui: ^1.1.0
+  local_auth: ^3.0.4
+  material_ui: ^1.14.0
 
 dev_dependencies:
   flutter_test:
